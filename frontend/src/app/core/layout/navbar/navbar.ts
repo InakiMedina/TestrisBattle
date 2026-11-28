@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../auth/auth.service';
+import { MatchActivityService } from '../../realtime/match-activity.service';
 
 interface NavbarItem {
   label: string;
@@ -22,6 +23,7 @@ interface NavbarItem {
 })
 export class Navbar {
   private readonly auth = inject(AuthService);
+  private readonly matchActivity = inject(MatchActivityService);
 
   private readonly playerNavigationItems: NavbarItem[] = [
     {
@@ -83,8 +85,9 @@ export class Navbar {
   });
 
   // Al cerrar sesión, RealtimeService también cierra la conexión en tiempo real.
-  logout(): void {
-    this.auth.logout();
+  async logout(): Promise<void> {
+    const result = await this.matchActivity.requestLeave();
+    if (result === 'continue') this.auth.logout();
   }
 
   toggleMenu(): void {

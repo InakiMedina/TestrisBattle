@@ -1,6 +1,7 @@
 import { Scene, GameObjects } from 'phaser';
 import { HEADER_ROWS, SQUARE_SIZE } from '../constants';
-import type { ActivePiece, PieceType } from '../logic/TetrisEngine';
+import type { ActivePiece } from './ActivePiece';
+import type { PieceType } from '../logic/piece-data';
 
 /** Frame de un solo cuadro (68 px) de cada pieza en el atlas 'pieces'. */
 export const CELL_FRAMES: Record<PieceType, string> = {

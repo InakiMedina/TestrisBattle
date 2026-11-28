@@ -63,6 +63,13 @@ export type SyncResponse =
 /** Respuesta genérica (acknowledgement) de las acciones del cliente. */
 export type AckResponse = { ok: true } | { ok: false; error: string };
 
+export type MatchLeaveResponse =
+  | {
+      ok: true;
+      outcome: 'pre-start-cancelled' | 'forfeit' | 'already-finished' | 'not-in-match';
+    }
+  | { ok: false; error: string };
+
 // ---------------------------------------------------------------------------
 // Eventos que ENVÍA el cliente y RECIBE el servidor
 // ---------------------------------------------------------------------------
@@ -78,7 +85,7 @@ export interface ClientToServerEvents {
   /** Avisar que el tablero se llenó (el jugador pierde). */
   'game:over': (stats: PlayerStats) => void;
   /** Abandonar la partida (cuenta como derrota). */
-  'match:leave': (ack: (res: AckResponse) => void) => void;
+  'match:leave': (ack: (res: MatchLeaveResponse) => void) => void;
   /** Pedir el estado actual; se usa al entrar a la vista y al reconectar. */
   'match:sync': (ack: (res: SyncResponse) => void) => void;
 }
@@ -95,6 +102,8 @@ export interface ServerToClientEvents {
   'opponent:connection': (payload: { connected: boolean }) => void;
   /** Ambos están listos: la partida inicia en `startsAt`. */
   'match:start': (payload: { startsAt: number; serverTime: number }) => void;
+  /** Un jugador salió antes de jugar; el rival vuelve a la cola. */
+  'match:cancelled': (payload: { leftPlayer: string; requeued: boolean }) => void;
   /** El rival actualizó su puntaje. */
   'opponent:update': (stats: PlayerStats) => void;
   /** La partida terminó. */

@@ -49,7 +49,7 @@
               Motivo: {{ reasonLabels[result.reason] }}<br />
               Tú {{ store.myStats().score }} — {{ store.opponentStats().score }} {{ store.opponent()?.username }}
             </p>
-            <button class="action-button" type="button" (click)="store.leaveMatch()">
+            <button class="action-button" type="button" (click)="store.closeResult()">
               Volver
             </button>
           </div>

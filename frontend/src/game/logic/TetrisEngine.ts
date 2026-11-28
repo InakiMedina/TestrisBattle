@@ -1,4 +1,5 @@
 import type { PlayerStats } from '@shared/types/realtime.types';
+import { rotateActivePiece, type ActivePiece } from '../components/ActivePiece';
 import { PIECE_SHAPES, type PieceMatrix, type PieceType } from './piece-data';
 export type { PieceType } from './piece-data';
 
@@ -11,13 +12,6 @@ export const ROWS = 20;
 
 export type Cell = PieceType | null;
 
-export interface ActivePiece {
-  type: PieceType;
-  matrix: PieceMatrix;
-  x: number;
-  y: number;
-}
-
 const PIECE_TYPES = Object.keys(PIECE_SHAPES) as PieceType[];
 
 /** Puntos por líneas eliminadas a la vez (se multiplican por nivel + 1). */
@@ -29,16 +23,6 @@ const PREVIEW_SIZE = 3;
 /** Milisegundos entre cada caída automática según el nivel. */
 export function gravityInterval(level: number): number {
   return Math.max(80, 800 - level * 70);
-}
-
-function rotateClockwise(matrix: PieceMatrix): PieceMatrix {
-  const size = matrix.length;
-  return matrix.map((row, y) => row.map((_, x) => matrix[size - 1 - x]![y]!));
-}
-
-function rotateCounterClockwise(matrix: PieceMatrix): PieceMatrix {
-  const size = matrix.length;
-  return matrix.map((row, y) => row.map((_, x) => matrix[x]![size - 1 - y]!));
 }
 
 export class TetrisEngine {
@@ -125,18 +109,9 @@ export class TetrisEngine {
 
   rotate(direction: 1 | -1 = 1): void {
     const piece = this.current;
-    if (this.isOver || !piece || piece.type === 'O') return;
-    const rotated = direction === 1 ? rotateClockwise(piece.matrix) : rotateCounterClockwise(piece.matrix);
-
-    // "Wall kicks" sencillos: si no cabe, se prueba moverla un poco.
-    for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1]] as const) {
-      if (this.fits(rotated, piece.x + dx, piece.y + dy)) {
-        piece.matrix = rotated;
-        piece.x += dx;
-        piece.y += dy;
-        this.lockElapsed = 0;
-        return;
-      }
+    if (this.isOver || !piece) return;
+    if (rotateActivePiece(piece, direction, (matrix, x, y) => this.fits(matrix, x, y))) {
+      this.lockElapsed = 0;
     }
   }
 

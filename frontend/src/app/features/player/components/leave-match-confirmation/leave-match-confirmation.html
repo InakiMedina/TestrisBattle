@@ -1,0 +1,26 @@
+<div class="confirmation-backdrop">
+  <section
+    class="confirmation-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="leave-match-title"
+    aria-describedby="leave-match-message"
+  >
+    <h2 id="leave-match-title">¿Quieres abandonar?</h2>
+
+    @if (stage() === 'match-start') {
+      <p id="leave-match-message">
+        La partida se cancelará y tu rival volverá a la cola. No se registrará un resultado.
+      </p>
+    } @else {
+      <p id="leave-match-message">
+        Abandonar ahora contará como una derrota. El resultado se mostrará en esta pantalla.
+      </p>
+    }
+
+    <div class="confirmation-actions">
+      <button class="stay-button" type="button" (click)="cancelled.emit()">Seguir jugando</button>
+      <button class="leave-button" type="button" (click)="confirmed.emit()">Abandonar</button>
+    </div>
+  </section>
+</div>

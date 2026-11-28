@@ -7,10 +7,18 @@ import { NotificationBanner } from './shared/components/notification-banner/noti
 import { ConnectionStatus } from './shared/components/connection-status/connection-status';
 import { AuthService } from './core/auth/auth.service';
 import { RealtimeService } from './core/realtime/realtime.service';
+import { MatchActivityService } from './core/realtime/match-activity.service';
+import { LeaveMatchConfirmation } from './features/player/components/leave-match-confirmation/leave-match-confirmation';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Navbar, NotificationBanner, ConnectionStatus],
+  imports: [
+    RouterOutlet,
+    Navbar,
+    NotificationBanner,
+    ConnectionStatus,
+    LeaveMatchConfirmation,
+  ],
   template: `
     <app-notification-banner />
     @if (auth.isAuthenticated()) {
@@ -24,6 +32,13 @@ import { RealtimeService } from './core/realtime/realtime.service';
         <router-outlet />
       </main>
     </div>
+    @if (matchActivity.confirmation(); as stage) {
+      <app-leave-match-confirmation
+        [stage]="stage"
+        (confirmed)="matchActivity.resolveLeaveConfirmation(true)"
+        (cancelled)="matchActivity.resolveLeaveConfirmation(false)"
+      />
+    }
   `,
   styles: [`
     :host {
@@ -51,6 +66,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
+  protected readonly matchActivity = inject(MatchActivityService);
   // Se inyecta aquí para crear el servicio al arrancar: abre la conexión
   // en tiempo real en cuanto hay sesión y la cierra al cerrarla.
   private readonly realtime = inject(RealtimeService);

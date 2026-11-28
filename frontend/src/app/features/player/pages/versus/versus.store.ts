@@ -8,6 +8,10 @@ import type {
   SyncResponse,
 } from '@shared/types/realtime.types';
 import type { PieceType } from '../../../../../game/logic/piece-data';
+import {
+  MatchActivityService,
+  type MatchActivityStage,
+} from '../../../../core/realtime/match-activity.service';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { OFFLINE_MESSAGE, OfflineError, RealtimeService } from '../../../../core/realtime/realtime.service';
 
@@ -27,6 +31,7 @@ const STATS_THROTTLE_MS = 100;
 export class VersusStore {
   private readonly realtime = inject(RealtimeService);
   private readonly notifications = inject(NotificationService);
+  private readonly activity = inject(MatchActivityService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly viewState = signal<VersusView>('idle');
@@ -92,15 +97,27 @@ export class VersusStore {
       this.notifications.error(OFFLINE_MESSAGE);
       return;
     }
+    if (this.busyState()) return;
     // Limpiar antes de enviar: match:found puede llegar antes que la respuesta.
     this.resetMatch();
+    this.activity.setStage('queue');
     const res = await this.run(() => this.realtime.request('queue:join'));
-    if (res?.ok && this.viewState() !== 'match') this.viewState.set('queued');
+    if (res?.ok && this.activity.stage() === 'queue' && this.viewState() !== 'match') {
+      this.viewState.set('queued');
+    }
+    if (!res?.ok && this.activity.stage() === 'queue' && this.viewState() !== 'match') {
+      this.activity.setStage('free');
+    }
   }
 
   async cancelSearch(): Promise<void> {
     const res = await this.run(() => this.realtime.request('queue:leave'));
-    if (res?.ok) this.viewState.set('idle');
+    if (res?.ok && this.viewState() === 'queued') {
+      this.activity.setStage('free');
+      this.viewState.set('idle');
+    } else if (res?.ok && this.activity.stage() === 'match-start') {
+      void this.activity.requestLeave();
+    }
   }
 
   async markReady(): Promise<void> {
@@ -108,26 +125,24 @@ export class VersusStore {
     if (res?.ok) this.patchPlayer('you', { ready: true });
   }
 
-  /** Abandonar la partida actual, o cerrar el resultado de una partida terminada. */
-  async leaveMatch(): Promise<void> {
-    const finished = this.phase() === 'finished';
-    if (finished) {
-      // La partida ya terminó: no hace falta el servidor para volver al inicio.
-      this.resetMatch();
-      this.viewState.set('idle');
-      if (this.realtime.isConnected()) void this.realtime.request('match:leave').catch(() => undefined);
-      return;
-    }
-    const res = await this.run(() => this.realtime.request('match:leave'));
-    if (res?.ok) {
-      this.resetMatch();
-      this.viewState.set('idle');
+  leaveMatch(): void {
+    void this.activity.requestLeave();
+  }
+
+  /** Cierra el resultado y vuelve a la vista inactiva. */
+  closeResult(): void {
+    if (this.phase() !== 'finished') return;
+    this.resetMatch();
+    this.viewState.set('idle');
+    if (this.realtime.isConnected()) {
+      void this.realtime.request('match:leave').catch(() => undefined);
     }
   }
 
   /** El tablero local cambió de puntaje: se refleja en la vista y se envía al rival. */
   reportStats(stats: PlayerStats): void {
     this.myStatsState.set(stats);
+    this.activity.setLatestStats(stats);
     this.pendingStats = stats;
     if (this.statsTimer !== null) return;
     this.flushStats();
@@ -144,6 +159,7 @@ export class VersusStore {
   /** El tablero local se llenó. Se envía aunque no haya conexión (se entrega al reconectar). */
   reportGameOver(stats: PlayerStats): void {
     this.myStatsState.set(stats);
+    this.activity.setLatestStats(stats);
     this.patchPlayer('you', { finished: true, stats });
     this.realtime.send('game:over', stats, { buffered: true });
   }
@@ -201,6 +217,19 @@ export class VersusStore {
           you: { ...match.you, stats: you },
           opponent: { ...match.opponent, stats: opponent },
         });
+        this.activity.setStage('free');
+      });
+
+    this.realtime
+      .on('match:cancelled')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ leftPlayer, requeued }) => {
+        this.resetMatch();
+        this.viewState.set(requeued ? 'queued' : 'idle');
+        this.activity.setStage(requeued ? 'queue' : 'free');
+        if (requeued) {
+          this.notifications.info(`${leftPlayer} se fue antes de iniciar. Volviste a la cola.`);
+        }
       });
 
     // Al entrar a la vista y en cada reconexión se resincroniza con el servidor.
@@ -239,6 +268,7 @@ export class VersusStore {
       this.resetMatch();
       this.viewState.set(res.status === 'queued' ? 'queued' : 'idle');
     }
+    this.activity.setStage(res.status === 'queued' ? 'queue' : 'free');
   }
 
   private applySnapshot(snapshot: MatchSnapshot): void {
@@ -256,6 +286,8 @@ export class VersusStore {
 
     this.matchState.set(snapshot);
     this.viewState.set('match');
+    this.activity.setStage(this.activityStageFor(snapshot.phase));
+    this.activity.setLatestStats(this.myStatsState());
 
     if (snapshot.phase === 'countdown' && snapshot.startsAt !== null) {
       this.startCountdown(snapshot.startsAt, snapshot.serverTime);
@@ -285,7 +317,10 @@ export class VersusStore {
       const remaining = localStart - Date.now();
       if (remaining <= 0) {
         this.stopCountdown();
-        if (this.phase() === 'countdown') this.patchMatch({ phase: 'playing' });
+        if (this.phase() === 'countdown') {
+          this.patchMatch({ phase: 'playing' });
+          this.activity.setStage('playing');
+        }
         return;
       }
       this.countdownState.set(Math.ceil(remaining / 1000));
@@ -316,6 +351,9 @@ export class VersusStore {
     this.resumeStatsState.set(null);
     this.pendingStats = null;
     this.myStatsState.set({ score: 0, level: 0, lines: 0 });
+    this.activity.setLatestStats(this.myStatsState());
+    this.nextPiecesState.set([]);
+    this.activity.setStage('free');
   }
 
   /** Ejecuta una acción que depende de la conexión y muestra el error si falla. */
@@ -343,10 +381,19 @@ export class VersusStore {
     this.stopCountdown();
     if (this.statsTimer !== null) clearTimeout(this.statsTimer);
     if (!this.realtime.isConnected()) return;
-    if (this.viewState() === 'queued') {
+    const stage = this.activity.stage();
+    if (stage === 'queue') {
       void this.realtime.request('queue:leave').catch(() => undefined);
-    } else if (this.viewState() === 'match') {
+    } else if (stage === 'match-start' || stage === 'playing') {
+      void this.realtime.request('match:leave').catch(() => undefined);
+    } else if (this.viewState() === 'match' && this.phase() === 'finished') {
       void this.realtime.request('match:leave').catch(() => undefined);
     }
+  }
+
+  private activityStageFor(phase: MatchSnapshot['phase']): MatchActivityStage {
+    if (phase === 'waiting' || phase === 'countdown') return 'match-start';
+    if (phase === 'playing') return 'playing';
+    return 'free';
   }
 }

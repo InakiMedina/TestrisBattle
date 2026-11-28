@@ -4,6 +4,7 @@ import type {
   AckResponse,
   ClientToServerEvents,
   MatchPhase,
+  MatchLeaveResponse,
   MatchPlayer,
   MatchResult,
   MatchSnapshot,
@@ -263,19 +264,60 @@ export class MatchManager {
     this.endMatch(match, opponent.id, 'topped-out');
   }
 
-  private leaveMatch(userId: string): AckResponse {
+  private leaveMatch(userId: string): MatchLeaveResponse {
     const match = this.matchOf(userId);
-    if (!match) return { ok: true };
+    if (!match) {
+      this.removeFromQueue(userId);
+      return { ok: true, outcome: 'not-in-match' };
+    }
     if (match.phase === 'finished') {
       this.forgetFinishedMatch(userId);
-      return { ok: true };
+      return { ok: true, outcome: 'already-finished' };
     }
+    if (match.phase === 'waiting' || match.phase === 'countdown') {
+      this.cancelBeforePlaying(match, userId);
+      return { ok: true, outcome: 'pre-start-cancelled' };
+    }
+
     const { opponent } = this.sides(match, userId);
-    // Abandonar antes de iniciar cancela la partida sin ganador.
-    const winner = match.phase === 'waiting' ? null : opponent.id;
-    this.endMatch(match, winner, 'forfeit');
+    this.endMatch(match, opponent.id, 'forfeit');
     this.forgetFinishedMatch(userId);
-    return { ok: true };
+    return { ok: true, outcome: 'forfeit' };
+  }
+
+  private cancelBeforePlaying(match: Match, userId: string): void {
+    const { me, opponent } = this.sides(match, userId);
+    this.clearTimers(match);
+    this.matches.delete(match.id);
+
+    for (const player of match.players) {
+      if (this.matchByUser.get(player.id) === match.id) this.matchByUser.delete(player.id);
+      const grace = this.graceTimers.get(player.id);
+      if (grace) {
+        clearTimeout(grace);
+        this.graceTimers.delete(player.id);
+      }
+    }
+
+    this.io.to(userRoom(me.id)).emit('match:cancelled', {
+      leftPlayer: me.username,
+      requeued: false,
+    });
+
+    if (!this.isOnline(opponent.id)) return;
+    if (!this.queue.includes(opponent.id)) {
+      this.queue.push(opponent.id);
+      this.queuedUsers.set(opponent.id, {
+        id: opponent.id,
+        username: opponent.username,
+        high: opponent.high,
+      });
+    }
+    this.io.to(userRoom(opponent.id)).emit('match:cancelled', {
+      leftPlayer: me.username,
+      requeued: true,
+    });
+    this.tryPair();
   }
 
   private endMatch(match: Match, winnerId: string | null, reason: MatchResult['reason']): void {
