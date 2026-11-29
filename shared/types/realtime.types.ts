@@ -8,6 +8,7 @@ export interface PlayerStats {
   score: number;
   level: number;
   lines: number;
+  elo?: number;
 }
 
 /** Fase de la partida. */
@@ -27,8 +28,9 @@ export type MatchEndReason =
 export interface MatchPlayer {
   id: string;
   username: string;
+  elo: number;
   /** Mejor puntaje en partidas clasificatorias (stats.highest_score_rank). */
-  high: number;
+  highScore: number;
   connected: boolean;
   ready: boolean;
   finished: boolean;
@@ -39,6 +41,13 @@ export interface MatchResult {
   /** null si no hay ganador (empate). */
   winnerId: string | null;
   reason: MatchEndReason;
+  eloChanges: Record<string, EloRatingChange>;
+}
+
+export interface EloRatingChange {
+  before: number;
+  change: number;
+  after: number;
 }
 
 /** Fotografía completa de la partida vista por un jugador. */
@@ -112,6 +121,6 @@ export interface ServerToClientEvents {
 
 /** Datos que el servidor guarda en cada socket autenticado. */
 export interface SocketData {
-  user: { id: string; username: string; high: number };
+  user: { id: string; username: string; elo: number; highScore: number };
   role: 'admin' | 'usuario';
 }

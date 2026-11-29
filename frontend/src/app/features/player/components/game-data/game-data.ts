@@ -1,11 +1,13 @@
 import { Component, computed, effect, input, signal } from '@angular/core';
-import type { PlayerStats } from '@shared/types/realtime.types';
 import type { Power } from '../../../../shared/interfaces/power-interface';
 import { Dice } from '../dice/dice';
+import {
+  EMPTY_GAME_DATA_STATS,
+  POINTS_REQUIRED_FOR_POWER,
+  type GameDataStats,
+} from './game-data.model';
 
 export type GameDataMode = 'practice' | 'player' | 'opponent';
-
-const POINTS_REQUIRED_FOR_POWER = 1000;
 
 @Component({
   selector: 'app-game-data',
@@ -16,13 +18,15 @@ const POINTS_REQUIRED_FOR_POWER = 1000;
 })
 export class GameData {
   readonly mode = input<GameDataMode>('player');
-  readonly stats = input<PlayerStats>({ score: 0, level: 0, lines: 0 });
-  readonly high = input(0);
+  readonly stats = input<GameDataStats>(EMPTY_GAME_DATA_STATS);
   readonly powers = input<Power[]>([]);
-  readonly pointsToNextPower = input<number | null>(null);
 
   protected readonly currentPowerPoints = signal(0);
   private previousScore: number | null = null;
+  protected readonly displayStats = computed<GameDataStats>(() => ({
+    ...this.stats(),
+    pointsToNextPower: this.puntosSiguientePoder(),
+  }));
 
   constructor() {
     effect(() => {
@@ -48,6 +52,6 @@ export class GameData {
   }
 
   protected readonly canRoll = computed(
-    () => this.currentPowerPoints() >= POINTS_REQUIRED_FOR_POWER, //need changing
+    () => this.currentPowerPoints() >= POINTS_REQUIRED_FOR_POWER,
   );
 }

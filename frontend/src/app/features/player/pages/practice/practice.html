@@ -6,9 +6,7 @@
 
     <app-game-data
       mode="practice"
-      [stats]="stats"
-      [high]="record"
-      [pointsToNextPower]="pointsToNextPower"
+      [stats]="stats()"
       [powers]="todosLosPoderes"
     />
 
@@ -25,7 +23,10 @@
   <section class="board-column">
 
     <div class="game-board">
-      <phaser-game (nextChange)="nextPieces.set($event)" />
+      <phaser-game
+        (statsChange)="reportStats($event)"
+        (nextChange)="nextPieces.set($event)"
+      />
       <!--<img
         src="/elements/tetris-game.png"
         alt="Tablero de Tetris"

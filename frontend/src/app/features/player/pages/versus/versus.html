@@ -6,7 +6,6 @@
     <app-game-data
       mode="player"
       [stats]="store.myStats()"
-      [high]="store.myHigh()"
       [powers]="powers"
     />
 
@@ -45,8 +44,19 @@
                 @default { Partida cancelada }
               }
             </p>
+            <p class="result-elo">
+              {{ store.me()?.username }} {{ result.youElo.after }}
+              ({{ result.youElo.change > 0 ? '+' : '' }}{{ result.youElo.change }})
+              —
+              {{ store.opponent()?.username }} {{ result.opponentElo.after }}
+              ({{ result.opponentElo.change > 0 ? '+' : '' }}{{ result.opponentElo.change }})
+            </p>
             <p class="result-detail">
-              Motivo: {{ reasonLabels[result.reason] }}<br />
+              @if (result.reason === 'forfeit') {
+                <br />Opponente se riendo<br />
+              } @else if (result.reason === 'disconnected') {
+                <br />Oponente se desconecto<br />
+              }
               Tú {{ store.myStats().score }} — {{ store.opponentStats().score }} {{ store.opponent()?.username }}
             </p>
             <button class="action-button" type="button" (click)="store.closeResult()">
@@ -183,7 +193,7 @@
     <app-game-data
       mode="opponent"
       [stats]="store.opponentStats()"
-      [high]="store.opponentHigh()"
+      [powers]="powers"
     />
     <app-next-pieces [opponent]="true" [opponentName]="store.opponent()?.username ?? null" />
 

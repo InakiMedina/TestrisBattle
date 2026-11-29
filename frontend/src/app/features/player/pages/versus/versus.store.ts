@@ -8,12 +8,18 @@ import type {
   SyncResponse,
 } from '@shared/types/realtime.types';
 import type { PieceType } from '../../../../../game/logic/piece-data';
+import { AuthService } from '../../../../core/auth/auth.service';
 import {
   MatchActivityService,
   type MatchActivityStage,
 } from '../../../../core/realtime/match-activity.service';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { OFFLINE_MESSAGE, OfflineError, RealtimeService } from '../../../../core/realtime/realtime.service';
+import {
+  EMPTY_GAME_DATA_STATS,
+  POINTS_REQUIRED_FOR_POWER,
+  type GameDataStats,
+} from '../../components/game-data/game-data.model';
 
 export type VersusView = 'idle' | 'queued' | 'match';
 
@@ -29,6 +35,7 @@ const STATS_THROTTLE_MS = 100;
  */
 @Injectable()
 export class VersusStore {
+  private readonly auth = inject(AuthService);
   private readonly realtime = inject(RealtimeService);
   private readonly notifications = inject(NotificationService);
   private readonly activity = inject(MatchActivityService);
@@ -50,7 +57,19 @@ export class VersusStore {
   readonly busy = this.busyState.asReadonly();
   readonly syncing = this.syncingState.asReadonly();
   readonly countdown = this.countdownState.asReadonly();
-  readonly myStats = this.myStatsState.asReadonly();
+  readonly myStats = computed<GameDataStats>(() => {
+    const user = this.auth.currentUser();
+    const player = this.me();
+    const stats = this.myStatsState();
+    return {
+      username: player?.username ?? user?.username ?? EMPTY_GAME_DATA_STATS.username,
+      score: stats.score,
+      elo: player?.elo ?? user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
+      lines: stats.lines,
+      highScore: player?.highScore ?? user?.stats.highest_score_rank ?? EMPTY_GAME_DATA_STATS.highScore,
+      pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
+    };
+  });
   readonly nextPieces = this.nextPiecesState.asReadonly();
   readonly resumeStats = this.resumeStatsState.asReadonly();
 
@@ -58,11 +77,18 @@ export class VersusStore {
   readonly phase = computed(() => this.matchState()?.phase ?? null);
   readonly opponent = computed<MatchPlayer | null>(() => this.matchState()?.opponent ?? null);
   readonly me = computed<MatchPlayer | null>(() => this.matchState()?.you ?? null);
-  readonly opponentStats = computed<PlayerStats>(
-    () => this.opponent()?.stats ?? { score: 0, level: 0, lines: 0 },
-  );
-  readonly myHigh = computed(() => this.me()?.high ?? 0);
-  readonly opponentHigh = computed(() => this.opponent()?.high ?? 0);
+  readonly opponentStats = computed<GameDataStats>(() => {
+    const opponent = this.opponent();
+    const stats = opponent?.stats;
+    return {
+      username: opponent?.username ?? EMPTY_GAME_DATA_STATS.username,
+      score: stats?.score ?? EMPTY_GAME_DATA_STATS.score,
+      elo: opponent?.elo ?? EMPTY_GAME_DATA_STATS.elo,
+      lines: stats?.lines ?? EMPTY_GAME_DATA_STATS.lines,
+      highScore: opponent?.highScore ?? EMPTY_GAME_DATA_STATS.highScore,
+      pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
+    };
+  });
   readonly showBoard = computed(() => {
     const phase = this.phase();
     return phase === 'countdown' || phase === 'playing' || phase === 'finished';
@@ -72,9 +98,13 @@ export class VersusStore {
     const match = this.matchState();
     if (!match?.result) return null;
     const { winnerId, reason } = match.result;
+    const youElo = match.result.eloChanges[match.you.id];
+    const opponentElo = match.result.eloChanges[match.opponent.id];
     return {
       reason,
       outcome: winnerId === null ? 'cancelled' : winnerId === match.you.id ? 'won' : 'lost',
+      youElo,
+      opponentElo,
     } as const;
   });
 
