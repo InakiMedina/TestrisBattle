@@ -22,6 +22,7 @@ import {
 } from '../services/elo-calculator';
 import { recordFinishedMatch } from '../services/matchRecorder.service';
 import { getPlayerRating } from '../services/playerRating.service';
+import { recordPowerUse } from '../services/powerUsage.service';
 import { sanitizeBoard } from './board.sanitizer';
 import { pointsToNextPower, rollDice } from './power.rules';
 
@@ -325,6 +326,8 @@ export class MatchManager {
     me.powerBase = me.stats.score;
     me.lastRoll = roll;
     this.io.to(userRoom(opponent.id)).emit('opponent:power', { roll, powerBase: me.powerBase });
+    // El poder se ejecuta al lanzar el dado: se registra en las estadísticas del jugador.
+    void recordPowerUse(userId, roll.powerId);
     return { ok: true, roll, powerBase: me.powerBase };
   }
 
