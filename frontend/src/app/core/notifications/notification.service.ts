@@ -20,8 +20,8 @@ export class NotificationService {
     this.show('error', message);
   }
 
-  info(message: string): void {
-    this.show('info', message);
+  info(message: string, durationMs = DEFAULT_DURATION_MS): void {
+    this.show('info', message, durationMs);
   }
 
   dismiss(): void {
@@ -32,9 +32,9 @@ export class NotificationService {
     this.state.set(null);
   }
 
-  private show(type: NotificationType, message: string): void {
+  private show(type: NotificationType, message: string, durationMs = DEFAULT_DURATION_MS): void {
     this.dismiss();
     this.state.set({ type, message });
-    this.timer = setTimeout(() => this.dismiss(), DEFAULT_DURATION_MS);
+    this.timer = setTimeout(() => this.dismiss(), durationMs);
   }
 }

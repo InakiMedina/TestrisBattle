@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type {
   AckResponse,
   BoardSnapshot,
+  DiceRoll,
   MatchPlayer,
   MatchSnapshot,
   PlayerStats,
@@ -23,6 +24,17 @@ import {
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
 import { SendThrottle } from './send-throttle';
+import { ALL_POWERS } from '../../data/player-powers';
+
+/** Tiempo mínimo que gira el dado al lanzarlo (ms). */
+const MIN_ROLL_ANIMATION_MS = 900;
+/** Cuánto dura el aviso de que el rival usó un poder (ms). */
+const POWER_NOTICE_MS = 5000;
+
+/** Puntos que le faltan a un jugador para lanzar el dado. */
+export function pointsToNextPower(score: number, powerBase: number): number {
+  return Math.max(0, POINTS_REQUIRED_FOR_POWER - (score - powerBase));
+}
 
 export type VersusView = 'idle' | 'queued' | 'match';
 
@@ -52,6 +64,7 @@ export class VersusStore {
   private readonly countdownState = signal<number | null>(null);
   private readonly myStatsState = signal<PlayerStats>({ score: 0, level: 0, lines: 0 });
   private readonly nextPiecesState = signal<PieceType[]>([]);
+  private readonly rollingState = signal(false);
 
   /** Estadísticas con las que se debe crear el tablero (retomar tras recargar). */
   private readonly resumeStatsState = signal<PlayerStats | null>(null);
@@ -79,7 +92,7 @@ export class VersusStore {
         player?.highScore ?? user?.stats.highest_score_rank ?? EMPTY_GAME_DATA_STATS.highScore,
         stats.score,
       ),
-      pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
+      pointsToNextPower: pointsToNextPower(stats.score, player?.powerBase ?? 0),
     };
   });
   readonly nextPieces = this.nextPiecesState.asReadonly();
@@ -102,9 +115,20 @@ export class VersusStore {
         opponent?.highScore ?? EMPTY_GAME_DATA_STATS.highScore,
         stats?.score ?? 0,
       ),
-      pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
+      pointsToNextPower: pointsToNextPower(stats?.score ?? 0, opponent?.powerBase ?? 0),
     };
   });
+  /** El dado está girando (esperando la respuesta del servidor). */
+  readonly rolling = this.rollingState.asReadonly();
+  /** Se puede lanzar el dado: partida en curso y contador en 0. */
+  readonly canRoll = computed(
+    () =>
+      this.isPlaying() &&
+      !this.me()?.finished &&
+      !this.opponent()?.finished &&
+      !this.rollingState() &&
+      this.myStats().pointsToNextPower === 0,
+  );
   /** Lo que dibuja el tablero del rival. */
   readonly opponentView = computed<SpectatorState | null>(() => {
     const opponent = this.opponent();
@@ -210,6 +234,32 @@ export class VersusStore {
     this.statsSender.push(stats);
   }
 
+  /**
+   * Lanza el dado (botón o tecla Q). Lo lanza el servidor y el poder se ejecuta
+   * de inmediato contra el rival; el contador vuelve a empezar.
+   */
+  async rollDice(): Promise<void> {
+    if (!this.canRoll()) return;
+    this.rollingState.set(true);
+    // El servidor revisa los puntos con el último score que recibió: se envía ya.
+    this.statsSender.flush();
+    try {
+      const [res] = await Promise.all([
+        this.realtime.request('power:roll'),
+        new Promise((resolve) => setTimeout(resolve, MIN_ROLL_ANIMATION_MS)),
+      ]);
+      if ('error' in res) {
+        this.notifications.error(res.error);
+      } else {
+        this.patchPlayer('you', { lastRoll: res.roll, powerBase: res.powerBase });
+      }
+    } catch (error) {
+      this.notifications.error(error instanceof Error ? error.message : 'No se pudo lanzar el dado.');
+    } finally {
+      this.rollingState.set(false);
+    }
+  }
+
   /** El tablero local cambió: se envía al rival para que lo vea. */
   reportBoard(board: BoardSnapshot): void {
     this.lastBoard = board;
@@ -269,6 +319,11 @@ export class VersusStore {
       .on('opponent:update')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((stats) => this.patchPlayer('opponent', { stats }));
+
+    this.realtime
+      .on('opponent:power')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ roll, powerBase }) => this.onOpponentPower(roll, powerBase));
 
     this.realtime
       .on('opponent:board')
@@ -383,6 +438,14 @@ export class VersusStore {
   // -------------------------------------------------------------------------
   // Utilidades
   // -------------------------------------------------------------------------
+
+  /** El rival lanzó el dado: se muestra su resultado y se avisa durante 5 segundos. */
+  private onOpponentPower(roll: DiceRoll, powerBase: number): void {
+    this.patchPlayer('opponent', { lastRoll: roll, powerBase });
+    const name = this.opponent()?.username ?? 'Tu rival';
+    const power = ALL_POWERS.find((item) => item.id === roll.powerId)?.name ?? roll.powerId;
+    this.notifications.info(`¡${name} usó ${power}!`, POWER_NOTICE_MS);
+  }
 
   /** Elo nuevo del jugador cuando la partida ya terminó (null mientras se juega). */
   private finalElo(player: MatchPlayer | null): number | null {

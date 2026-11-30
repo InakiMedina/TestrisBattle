@@ -43,4 +43,6 @@ export const GAME_EVENTS = {
   over: 'tetris:game-over',
   /** El tablero cambió (piezas fijas, pieza que cae o próximas piezas). */
   board: 'tetris:board',
+  /** El jugador presionó la tecla para lanzar el dado de poderes. */
+  powerRequest: 'tetris:power-request',
 } as const;

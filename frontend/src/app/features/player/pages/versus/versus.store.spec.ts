@@ -51,6 +51,8 @@ describe('VersusStore', () => {
   let events: Map<string, Subject<unknown>>;
   let sent: Array<[string, unknown]>;
   let auth: ReturnType<typeof createAuthServiceMock>;
+  let request: ReturnType<typeof vi.fn>;
+  let notifications: { info: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   const emit = (event: string, payload: unknown) => events.get(event)!.next(payload);
 
@@ -59,6 +61,8 @@ describe('VersusStore', () => {
     events = new Map();
     sent = [];
     auth = createAuthServiceMock();
+    request = vi.fn(async () => ({ ok: true }));
+    notifications = { info: vi.fn(), error: vi.fn() };
     const realtime = {
       isConnected: signal(false),
       onConnect: new Subject<void>(),
@@ -70,7 +74,7 @@ describe('VersusStore', () => {
         sent.push([event, payload]);
         return true;
       },
-      request: vi.fn(async () => ({ ok: true })),
+      request,
     };
     const activity = {
       stage: signal('free'),
@@ -85,7 +89,7 @@ describe('VersusStore', () => {
         { provide: AuthService, useValue: auth },
         { provide: RealtimeService, useValue: realtime },
         { provide: MatchActivityService, useValue: activity },
-        { provide: NotificationService, useValue: { info: vi.fn(), error: vi.fn() } },
+        { provide: NotificationService, useValue: notifications },
       ],
     });
     store = TestBed.inject(VersusStore);
@@ -203,5 +207,51 @@ describe('VersusStore', () => {
     emit('player:updated', undefined);
 
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('el contador del dado baja desde 1500 con los puntos ganados', () => {
+    emit('match:found', snapshot());
+    store.reportStats({ score: 400, level: 0, lines: 0 });
+    expect(store.myStats().pointsToNextPower).toBe(1100);
+    expect(store.canRoll()).toBe(false);
+
+    store.reportStats({ score: 1700, level: 1, lines: 10 });
+    expect(store.myStats().pointsToNextPower).toBe(0);
+    expect(store.canRoll()).toBe(true);
+  });
+
+  it('lanza el dado en el servidor, muestra el resultado y reinicia el contador', async () => {
+    emit('match:found', snapshot());
+    store.reportStats({ score: 1700, level: 1, lines: 10 });
+    request.mockResolvedValueOnce({ ok: true, roll: { face: 2, powerId: 'shuffle' }, powerBase: 1700 });
+
+    const rolling = store.rollDice();
+    expect(store.rolling()).toBe(true);
+    await vi.advanceTimersByTimeAsync(900);
+    await rolling;
+
+    expect(request).toHaveBeenCalledWith('power:roll');
+    expect(store.rolling()).toBe(false);
+    expect(store.me()?.lastRoll).toEqual({ face: 2, powerId: 'shuffle' });
+    expect(store.myStats().pointsToNextPower).toBe(1500);
+    expect(store.canRoll()).toBe(false);
+  });
+
+  it('no lanza el dado si todavía no tiene los puntos', async () => {
+    emit('match:found', snapshot());
+    store.reportStats({ score: 900, level: 0, lines: 0 });
+    await store.rollDice();
+    expect(request).not.toHaveBeenCalledWith('power:roll');
+  });
+
+  it('muestra el poder del rival y avisa 5 segundos', () => {
+    emit('match:found', snapshot());
+    emit('opponent:update', { score: 1600, level: 0, lines: 0 });
+
+    emit('opponent:power', { roll: { face: 6, powerId: 'chaos' }, powerBase: 1600 });
+
+    expect(store.opponent()?.lastRoll).toEqual({ face: 6, powerId: 'chaos' });
+    expect(store.opponentStats().pointsToNextPower).toBe(1500);
+    expect(notifications.info).toHaveBeenCalledWith('¡rival usó Chaos!', 5000);
   });
 });

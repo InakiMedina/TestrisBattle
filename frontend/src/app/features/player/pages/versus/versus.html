@@ -7,6 +7,10 @@
       mode="player"
       [stats]="store.myStats()"
       [powers]="powers"
+      [canRoll]="store.canRoll()"
+      [rolling]="store.rolling()"
+      [roll]="store.me()?.lastRoll ?? null"
+      (rollRequested)="store.rollDice()"
     />
 
     <!-- Próximas piezas -->
@@ -27,6 +31,7 @@
           [initialBoard]="store.resumeBoard()"
           (statsChange)="store.reportStats($event)"
           (boardChange)="store.reportBoard($event)"
+          (powerRequest)="store.rollDice()"
           (nextChange)="store.reportNextPieces($event)"
           (gameOver)="store.reportGameOver($event)"
         />
@@ -224,6 +229,7 @@
       mode="opponent"
       [stats]="store.opponentStats()"
       [powers]="powers"
+      [roll]="store.opponent()?.lastRoll ?? null"
     />
     <app-next-pieces
       [opponent]="true"

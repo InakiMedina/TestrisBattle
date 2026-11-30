@@ -51,6 +51,8 @@ export class PhaserGame
     readonly nextChange = output<PieceType[]>();
     readonly gameOver = output<PlayerStats>();
     readonly boardChange = output<BoardSnapshot>();
+    /** Se presionó la tecla Q para lanzar el dado (solo en 'versus'). */
+    readonly powerRequest = output<void>();
 
     readonly containerId = `game-container-${++nextInstanceId}`;
 
@@ -93,6 +95,7 @@ export class PhaserGame
             this.game.events.on(GAME_EVENTS.next, (next: PieceType[]) => this.nextChange.emit(next));
             this.game.events.on(GAME_EVENTS.over, (stats: PlayerStats) => this.gameOver.emit(stats));
             this.game.events.on(GAME_EVENTS.board, (board: BoardSnapshot) => this.boardChange.emit(board));
+            this.game.events.on(GAME_EVENTS.powerRequest, () => this.powerRequest.emit());
         });
 
         // Pasa a Phaser los cambios de `running` (inicio y fin de la partida en 1 vs 1).

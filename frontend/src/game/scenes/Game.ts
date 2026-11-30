@@ -183,7 +183,14 @@ export class Game extends Scene
             if (!this.running || this.engine.isOver) return;
             if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
 
-            switch (actionForKey(event.code)) {
+            const action = actionForKey(event.code);
+            // El dado lo lanza Angular (y el servidor); aquí solo se avisa.
+            if (action === 'power') {
+                if (this.mode === 'versus') this.game.events.emit(GAME_EVENTS.powerRequest);
+                return;
+            }
+
+            switch (action) {
                 case 'left': this.engine.moveLeft(); break;
                 case 'right': this.engine.moveRight(); break;
                 case 'softDrop': this.engine.softDrop(); break;
