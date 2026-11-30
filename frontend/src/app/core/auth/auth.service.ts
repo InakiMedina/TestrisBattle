@@ -110,6 +110,16 @@ export class AuthService {
     this.userState.set(user);
   }
 
+  // Vuelve a pedir el usuario al servidor (por ejemplo, después de una partida,
+  // cuando cambian su elo, su liga y sus estadísticas).
+  refreshCurrentUser(): Observable<void> {
+    if (!this.userState()) return of(undefined);
+    return this.http.get<MeResponse>(`${environment.apiUrl}/auth/me`).pipe(
+      tap(({ user }) => this.updateCurrentUser(user)),
+      map(() => undefined),
+    );
+  }
+
   logout(): void {
     this.clearSession();
     void this.router.navigate(['/login']);

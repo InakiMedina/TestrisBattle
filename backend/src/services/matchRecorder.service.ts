@@ -67,14 +67,19 @@ async function savePlayer(
 }
 
 // Nunca lanza: si algo falla, la partida ya terminó para los jugadores y el
-// error solo se registra en el log.
-export async function recordFinishedMatch(match: FinishedMatch): Promise<void> {
+// error solo se registra en el log. Devuelve los ids de los jugadores que se
+// guardaron correctamente.
+export async function recordFinishedMatch(match: FinishedMatch): Promise<string[]> {
   const [a, b] = match.players;
   const results = await Promise.allSettled([savePlayer(match, a, b), savePlayer(match, b, a)]);
+  const saved: string[] = [];
   results.forEach((result, index) => {
+    const playerId = match.players[index]?.id;
     if (result.status === 'rejected') {
-      const playerId = match.players[index]?.id;
       console.error(`[partidas] No se pudo guardar la partida del jugador ${playerId}:`, result.reason);
+    } else if (playerId) {
+      saved.push(playerId);
     }
   });
+  return saved;
 }

@@ -418,6 +418,9 @@ export class MatchManager {
         { id: a.id, stats: { ...a.stats }, elo: eloA },
         { id: b.id, stats: { ...b.stats }, elo: eloB },
       ],
+    }).then((saved) => {
+      // Ya guardado: cada jugador puede volver a pedir su perfil actualizado.
+      for (const playerId of saved) this.io.to(userRoom(playerId)).emit('player:updated');
     });
   }
 

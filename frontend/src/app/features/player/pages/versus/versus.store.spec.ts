@@ -48,6 +48,7 @@ describe('VersusStore', () => {
   let store: VersusStore;
   let events: Map<string, Subject<unknown>>;
   let sent: Array<[string, unknown]>;
+  let auth: ReturnType<typeof createAuthServiceMock>;
 
   const emit = (event: string, payload: unknown) => events.get(event)!.next(payload);
 
@@ -55,6 +56,7 @@ describe('VersusStore', () => {
     vi.useFakeTimers();
     events = new Map();
     sent = [];
+    auth = createAuthServiceMock();
     const realtime = {
       isConnected: signal(false),
       onConnect: new Subject<void>(),
@@ -78,7 +80,7 @@ describe('VersusStore', () => {
     TestBed.configureTestingModule({
       providers: [
         VersusStore,
-        { provide: AuthService, useValue: createAuthServiceMock() },
+        { provide: AuthService, useValue: auth },
         { provide: RealtimeService, useValue: realtime },
         { provide: MatchActivityService, useValue: activity },
         { provide: NotificationService, useValue: { info: vi.fn(), error: vi.fn() } },
@@ -190,5 +192,14 @@ describe('VersusStore', () => {
     });
 
     expect(store.opponentView()?.finished).toBe(true);
+  });
+
+  it('vuelve a pedir el usuario cuando el servidor guardó el elo de la partida', () => {
+    const refresh = vi.spyOn(auth, 'refreshCurrentUser');
+    emit('match:found', snapshot());
+
+    emit('player:updated', undefined);
+
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

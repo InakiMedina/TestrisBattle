@@ -137,6 +137,8 @@ export interface ServerToClientEvents {
   'opponent:update': (stats: PlayerStats) => void;
   /** El rival actualizó su tablero. */
   'opponent:board': (board: BoardSnapshot) => void;
+  /** Se guardaron el elo, la liga y las estadísticas del jugador tras una partida. */
+  'player:updated': () => void;
   /** La partida terminó. */
   'match:end': (payload: { result: MatchResult; you: PlayerStats; opponent: PlayerStats }) => void;
 }
