@@ -25,6 +25,16 @@ const userSchema = new Schema<IUser>(
       highest_score_solo: { type: Number, default: 0, min: 0 },
       lines_destroyed: { type: Number, default: 0, min: 0 },
       powers_used: { type: Number, default: 0, min: 0 },
+      // Usos acumulados de cada poder. Todavía no se actualiza: se sumará cuando
+      // los poderes se apliquen en la partida. Los usuarios existentes lo leen en 0.
+      powers: {
+        push: { type: Number, default: 0, min: 0 },
+        shuffle: { type: Number, default: 0, min: 0 },
+        block: { type: Number, default: 0, min: 0 },
+        'gravity-minus': { type: Number, default: 0, min: 0 },
+        'gravity-plus': { type: Number, default: 0, min: 0 },
+        chaos: { type: Number, default: 0, min: 0 },
+      },
     },
   },
   { timestamps: true },
