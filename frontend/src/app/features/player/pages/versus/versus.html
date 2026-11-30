@@ -24,7 +24,9 @@
           mode="versus"
           [running]="store.isPlaying() && !store.me()?.finished"
           [initialStats]="store.resumeStats()"
+          [initialBoard]="store.resumeBoard()"
           (statsChange)="store.reportStats($event)"
+          (boardChange)="store.reportBoard($event)"
           (nextChange)="store.reportNextPieces($event)"
           (gameOver)="store.reportGameOver($event)"
         />
@@ -140,8 +142,36 @@
   <!-- Tablero del rival -->
   <section class="board-column" aria-label="Estado del rival">
 
-    <div class="game-board">
-      @if (store.opponent(); as rival) {
+    <div class="game-board" [class.game-board--spectating]="store.showBoard() && store.opponent()">
+      @if (store.showBoard() && store.opponent(); as rival) {
+        <!-- Durante la partida: nombre y estado del rival sobre su tablero -->
+        <div class="rival-strip" aria-live="polite">
+          <p class="rival-name">{{ rival.username }}</p>
+          <div class="rival-chips">
+            @if (!store.isConnected()) {
+              <span class="chip">Sin datos</span>
+            } @else {
+              <span class="chip" [class.chip--ok]="rival.connected" [class.chip--bad]="!rival.connected">
+                {{ rival.connected ? 'Conectado' : 'Desconectado' }}
+              </span>
+            }
+            @if (store.phase() === 'finished') {
+              <span class="chip">Terminó</span>
+            } @else if (rival.finished) {
+              <span class="chip chip--bad">Tablero lleno</span>
+            } @else {
+              <span class="chip chip--ok">Jugando</span>
+            }
+          </div>
+          @if (!rival.connected && store.phase() !== 'finished') {
+            <p class="rival-warning">Esperando a que se reconecte…</p>
+          }
+        </div>
+
+        <div class="rival-board">
+          <phaser-game mode="spectator" [spectator]="store.opponentView()" />
+        </div>
+      } @else if (store.opponent(); as rival) {
         <div class="rival-state" aria-live="polite">
           <p class="rival-name">{{ rival.username }}</p>
           <div class="rival-chips">
@@ -195,7 +225,12 @@
       [stats]="store.opponentStats()"
       [powers]="powers"
     />
-    <app-next-pieces [opponent]="true" [opponentName]="store.opponent()?.username ?? null" />
+    <app-next-pieces
+      [opponent]="true"
+      [opponentName]="store.opponent()?.username ?? null"
+      [pieces]="store.opponentNextPieces()"
+      [showPieces]="store.showBoard()"
+    />
 
   </section>
 

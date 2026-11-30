@@ -20,6 +20,7 @@ import {
   type EloScore,
 } from '../services/elo-calculator';
 import { recordFinishedMatch } from '../services/matchRecorder.service';
+import { sanitizeBoard } from './board.sanitizer';
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -92,6 +93,7 @@ export class MatchManager {
     socket.on('match:leave', (ack) => this.safeAck(ack, () => this.leaveMatch(user.id)));
     socket.on('game:update', (stats) => this.updateStats(user.id, stats));
     socket.on('game:over', (stats) => this.gameOver(user.id, stats));
+    socket.on('game:board', (board) => this.updateBoard(user.id, board));
     socket.on('match:sync', (ack) => {
       if (typeof ack === 'function') ack(this.sync(user.id));
     });
@@ -203,6 +205,7 @@ export class MatchManager {
       ready: false,
       finished: false,
       stats: emptyStats(u.elo),
+      board: null,
     });
 
     const match: Match = {
@@ -260,6 +263,20 @@ export class MatchManager {
     if (me.finished) return;
     me.stats = { ...stats, elo: me.elo };
     this.io.to(userRoom(opponent.id)).emit('opponent:update', me.stats);
+  }
+
+  // Guarda el último tablero del jugador (para restaurarlo al recargar) y se lo
+  // reenvía a su rival para que lo vea en vivo.
+  private updateBoard(userId: string, input: unknown): void {
+    const match = this.activeMatchOf(userId);
+    if (!match || !this.acceptsGameEvents(match)) return;
+    const board = sanitizeBoard(input);
+    if (!board) return;
+
+    const { me, opponent } = this.sides(match, userId);
+    if (me.finished) return;
+    me.board = board;
+    this.io.to(userRoom(opponent.id)).emit('opponent:board', board);
   }
 
   private gameOver(userId: string, input: unknown): void {

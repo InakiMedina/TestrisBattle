@@ -70,4 +70,15 @@ describe('GameData', () => {
     expect(button?.disabled).toBe(true);
     expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
   });
+
+  it('actualiza las líneas cuando cambian las estadísticas', () => {
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, lines: 0 });
+    fixture.detectChanges();
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 140, lines: 1 });
+    fixture.detectChanges();
+
+    const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
+      .find((stat) => stat.textContent?.includes('Lines'));
+    expect(lines?.querySelector('strong')?.textContent?.trim()).toBe('1');
+  });
 });

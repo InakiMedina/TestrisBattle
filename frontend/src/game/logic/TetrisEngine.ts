@@ -19,6 +19,8 @@ const LINE_POINTS = [0, 100, 300, 500, 800];
 const LINES_PER_LEVEL = 10;
 const LOCK_DELAY_MS = 500;
 const PREVIEW_SIZE = 3;
+/** Paso máximo de simulación: el tiempo largo se avanza en pasos cortos. */
+const MAX_STEP_MS = 50;
 
 /** Milisegundos entre cada caída automática según el nivel. */
 export function gravityInterval(level: number): number {
@@ -35,12 +37,23 @@ export class TetrisEngine {
   private gravityElapsed = 0;
   private lockElapsed = 0;
 
-  constructor(initial: Partial<PlayerStats> = {}) {
+  /**
+   * @param initial Puntaje con el que arranca (para retomar una partida).
+   * @param initialBoard Piezas fijas con las que arranca (para retomar una partida).
+   */
+  constructor(initial: Partial<PlayerStats> = {}, initialBoard: Cell[][] | null = null) {
     this.stats = {
       score: initial.score ?? 0,
       lines: initial.lines ?? 0,
       level: initial.level ?? Math.floor((initial.lines ?? 0) / LINES_PER_LEVEL),
     };
+    if (initialBoard) {
+      initialBoard.forEach((row, y) =>
+        row.forEach((cell, x) => {
+          if (y < ROWS && x < COLS) this.board[y]![x] = cell;
+        }),
+      );
+    }
     this.spawn();
   }
 
@@ -74,6 +87,20 @@ export class TetrisEngine {
     while (this.gravityElapsed >= interval && !this.isGrounded()) {
       this.gravityElapsed -= interval;
       this.current.y++;
+    }
+  }
+
+  /**
+   * Avanza `deltaMs` milisegundos en pasos cortos, como si el juego hubiera
+   * corrido cuadro por cuadro. Sirve para ponerse al día cuando pasó mucho
+   * tiempo entre llamadas (por ejemplo, con la pestaña en segundo plano).
+   */
+  advance(deltaMs: number): void {
+    let remaining = Math.max(0, deltaMs);
+    while (remaining > 0 && !this.isOver) {
+      const step = Math.min(remaining, MAX_STEP_MS);
+      this.tick(step);
+      remaining -= step;
     }
   }
 

@@ -11,6 +11,22 @@ export interface PlayerStats {
   elo?: number;
 }
 
+/** Tipos de pieza de Tetris. */
+export type PieceLetter = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
+
+/** Tablero de un jugador, para mostrárselo a su rival y restaurarlo al recargar. */
+export interface BoardSnapshot {
+  /**
+   * Piezas fijas, fila por fila de arriba hacia abajo (20 filas × 10 columnas = 200
+   * caracteres): la letra de la pieza o '.' si la celda está vacía.
+   */
+  cells: string;
+  /** Pieza que va cayendo: su tipo y sus celdas [x, y] (y < 0 = arriba del tablero). */
+  active: { type: PieceLetter; cells: Array<[number, number]> } | null;
+  /** Próximas piezas (hasta 3). */
+  next: PieceLetter[];
+}
+
 /** Fase de la partida. */
 export type MatchPhase =
   | 'waiting' // emparejados, esperando a que ambos estén listos
@@ -35,6 +51,8 @@ export interface MatchPlayer {
   ready: boolean;
   finished: boolean;
   stats: PlayerStats;
+  /** Último tablero que reportó el jugador (null si aún no envía ninguno). */
+  board: BoardSnapshot | null;
 }
 
 export interface MatchResult {
@@ -93,6 +111,8 @@ export interface ClientToServerEvents {
   'game:update': (stats: PlayerStats) => void;
   /** Avisar que el tablero se llenó (el jugador pierde). */
   'game:over': (stats: PlayerStats) => void;
+  /** Enviar el tablero actual (se envía cuando cambia, máximo 10 veces por segundo). */
+  'game:board': (board: BoardSnapshot) => void;
   /** Abandonar la partida (cuenta como derrota). */
   'match:leave': (ack: (res: MatchLeaveResponse) => void) => void;
   /** Pedir el estado actual; se usa al entrar a la vista y al reconectar. */
@@ -115,6 +135,8 @@ export interface ServerToClientEvents {
   'match:cancelled': (payload: { leftPlayer: string; requeued: boolean }) => void;
   /** El rival actualizó su puntaje. */
   'opponent:update': (stats: PlayerStats) => void;
+  /** El rival actualizó su tablero. */
+  'opponent:board': (board: BoardSnapshot) => void;
   /** La partida terminó. */
   'match:end': (payload: { result: MatchResult; you: PlayerStats; opponent: PlayerStats }) => void;
 }

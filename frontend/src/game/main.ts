@@ -5,7 +5,8 @@ import { MainMenu } from './scenes/MainMenu';
 import { AUTO, Game, Scale } from 'phaser';
 import { Preloader } from './scenes/Preloader';
 import { REGISTRY, SQUARE_SIZE, type GameMode } from './constants';
-import type { PlayerStats } from '@shared/types/realtime.types';
+import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+import type { SpectatorState } from './constants';
 
 
 // Documentación de phaser y su configuración:
@@ -35,6 +36,10 @@ export interface StartGameOptions {
     running?: boolean;
     /** Puntaje con el que arranca (para retomar una partida tras recargar la página). */
     initialStats?: PlayerStats | null;
+    /** Tablero con el que arranca (para retomar una partida tras recargar la página). */
+    initialBoard?: BoardSnapshot | null;
+    /** Solo en 'spectator': estado del rival a dibujar. */
+    spectator?: SpectatorState | null;
 }
 
 const StartGame = (parent: string | HTMLElement, options: StartGameOptions = {}) => {
@@ -45,6 +50,8 @@ const StartGame = (parent: string | HTMLElement, options: StartGameOptions = {})
     game.registry.set(REGISTRY.mode, options.mode ?? 'practice');
     game.registry.set(REGISTRY.running, options.running ?? true);
     game.registry.set(REGISTRY.initialStats, options.initialStats ?? null);
+    game.registry.set(REGISTRY.initialBoard, options.initialBoard ?? null);
+    game.registry.set(REGISTRY.spectator, options.spectator ?? null);
 
     return game;
 
