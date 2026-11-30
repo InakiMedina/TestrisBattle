@@ -5,6 +5,7 @@ import type {
   BoardSnapshot,
   MatchPlayer,
   MatchSnapshot,
+  PlayerStats,
 } from '@shared/types/realtime.types';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { MatchActivityService } from '../../../../core/realtime/match-activity.service';
@@ -128,6 +129,47 @@ describe('VersusStore', () => {
   it('restaura el tablero propio guardado en el servidor al recargar', () => {
     emit('match:found', snapshot({ you: player('yo', { board: board() }) }));
     expect(store.resumeBoard()?.cells.startsWith('L')).toBe(true);
+  });
+
+  it('el puntaje más alto sube en vivo si el score supera el récord', () => {
+    emit('match:found', snapshot());
+    store.reportStats({ score: 1500, level: 0, lines: 2 });
+    expect(store.myStats().highScore).toBe(2000);
+
+    store.reportStats({ score: 2600, level: 1, lines: 12 });
+    expect(store.myStats().highScore).toBe(2600);
+    expect(store.myStats().lines).toBe(12);
+  });
+
+  it('el puntaje más alto y las líneas del rival también se actualizan', () => {
+    emit('match:found', snapshot());
+    const stats: PlayerStats = { score: 3100, level: 1, lines: 11 };
+    emit('opponent:update', stats);
+
+    expect(store.opponentStats().highScore).toBe(3100);
+    expect(store.opponentStats().lines).toBe(11);
+  });
+
+  it('muestra el elo actual durante la partida y el nuevo al terminar', () => {
+    emit('match:found', snapshot());
+    expect(store.myStats().elo).toBe(1000);
+    expect(store.opponentStats().elo).toBe(1000);
+
+    emit('match:end', {
+      result: {
+        winnerId: 'yo',
+        reason: 'topped-out',
+        eloChanges: {
+          yo: { before: 1000, change: 16, after: 1016 },
+          rival: { before: 1000, change: -16, after: 984 },
+        },
+      },
+      you: { score: 900, level: 0, lines: 4 },
+      opponent: { score: 300, level: 0, lines: 1 },
+    });
+
+    expect(store.myStats().elo).toBe(1016);
+    expect(store.opponentStats().elo).toBe(984);
   });
 
   it('el tablero del rival se marca como terminado si perdió por tablero lleno', () => {

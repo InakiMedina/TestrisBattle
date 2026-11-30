@@ -72,9 +72,13 @@ export class VersusStore {
     return {
       username: player?.username ?? user?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats.score,
-      elo: player?.elo ?? user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
+      elo: this.finalElo(player) ?? player?.elo ?? user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats.lines,
-      highScore: player?.highScore ?? user?.stats.highest_score_rank ?? EMPTY_GAME_DATA_STATS.highScore,
+      // Si el score supera el récord, el récord sube en vivo.
+      highScore: Math.max(
+        player?.highScore ?? user?.stats.highest_score_rank ?? EMPTY_GAME_DATA_STATS.highScore,
+        stats.score,
+      ),
       pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
     };
   });
@@ -92,9 +96,12 @@ export class VersusStore {
     return {
       username: opponent?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats?.score ?? EMPTY_GAME_DATA_STATS.score,
-      elo: opponent?.elo ?? EMPTY_GAME_DATA_STATS.elo,
+      elo: this.finalElo(opponent) ?? opponent?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats?.lines ?? EMPTY_GAME_DATA_STATS.lines,
-      highScore: opponent?.highScore ?? EMPTY_GAME_DATA_STATS.highScore,
+      highScore: Math.max(
+        opponent?.highScore ?? EMPTY_GAME_DATA_STATS.highScore,
+        stats?.score ?? 0,
+      ),
       pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
     };
   });
@@ -367,6 +374,13 @@ export class VersusStore {
   // -------------------------------------------------------------------------
   // Utilidades
   // -------------------------------------------------------------------------
+
+  /** Elo nuevo del jugador cuando la partida ya terminó (null mientras se juega). */
+  private finalElo(player: MatchPlayer | null): number | null {
+    const result = this.matchState()?.result;
+    if (!player || !result) return null;
+    return result.eloChanges[player.id]?.after ?? null;
+  }
 
   private startCountdown(startsAt: number, serverTime: number): void {
     this.stopCountdown();
