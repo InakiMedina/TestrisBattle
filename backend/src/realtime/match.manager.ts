@@ -19,6 +19,7 @@ import {
   DEFAULT_ELO_K_FACTOR,
   type EloScore,
 } from '../services/elo-calculator';
+import { recordFinishedMatch } from '../services/matchRecorder.service';
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -330,9 +331,12 @@ export class MatchManager {
 
   private endMatch(match: Match, winnerId: string | null, reason: MatchResult['reason']): void {
     if (match.phase === 'finished') return;
+    // La partida solo "empezó" si llegó a la fase de juego (después de la cuenta regresiva).
+    const started = match.phase === 'playing';
     this.clearTimers(match);
     match.phase = 'finished';
     match.result = { winnerId, reason, eloChanges: this.calculateEloChanges(match, winnerId) };
+    this.saveResult(match, started);
 
     for (const player of match.players) {
       const { me, opponent } = this.sides(match, player.id);
@@ -356,6 +360,33 @@ export class MatchManager {
       this.matches.delete(match.id);
     }, FINISHED_RETENTION_MS);
     cleanup.unref();
+  }
+
+  // Guarda la partida en MongoDB sin retrasar el aviso a los jugadores.
+  private saveResult(match: Match, started: boolean): void {
+    const result = match.result;
+    if (!result) return;
+    if (result.winnerId === null) {
+      // Hoy no hay partidas sin ganador; el historial solo admite victoria o derrota.
+      console.warn(`[partidas] La partida ${match.id} terminó sin ganador y no se guardó.`);
+      return;
+    }
+
+    const [a, b] = match.players;
+    const eloA = result.eloChanges[a.id];
+    const eloB = result.eloChanges[b.id];
+    if (!eloA || !eloB) return;
+
+    void recordFinishedMatch({
+      winnerId: result.winnerId,
+      reason: result.reason,
+      startedAt: started ? match.startsAt : null,
+      endedAt: Date.now(),
+      players: [
+        { id: a.id, stats: { ...a.stats }, elo: eloA },
+        { id: b.id, stats: { ...b.stats }, elo: eloB },
+      ],
+    });
   }
 
   private sync(userId: string): SyncResponse {

@@ -4,6 +4,7 @@ import rootSwagger from './rootSwagger.json';
 import testAuthSwagger from './testAuthSwagger.json';
 import userFilesSwagger from './userFilesSwagger.json';
 import userSwagger from './userSwagger.json';
+import matchHistorySwagger from './matchHistorySwagger.json';
 
 export function createSwaggerOptions(port: number): Options {
   return {
@@ -25,12 +26,14 @@ export function createSwaggerOptions(port: number): Options {
         ...testAuthSwagger.paths,
         ...userSwagger.paths,
         ...userFilesSwagger.paths,
+        ...matchHistorySwagger.paths,
       },
       components: {
         schemas: {
           ...authSwagger.components.schemas,
           ...userFilesSwagger.components.schemas,
           ...userSwagger.components.schemas,
+          ...matchHistorySwagger.components.schemas,
         },
         securitySchemes: {
           bearerAuth: {

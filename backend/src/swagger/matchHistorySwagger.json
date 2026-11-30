@@ -1,0 +1,193 @@
+{
+  "paths": {
+    "/api/users/{id}/matches": {
+      "get": {
+        "tags": [
+          "Historial de partidas"
+        ],
+        "summary": "Consultar el historial de partidas 1 vs 1",
+        "description": "Devuelve las últimas 30 partidas del usuario, de la más reciente a la más antigua, cada una desde su punto de vista y con el nombre actual del rival. Permitido para el propio usuario o un admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID del usuario (ObjectId).",
+            "schema": {
+              "type": "string",
+              "example": "6650f1c2a1b2c3d4e5f60718"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Historial del usuario (lista vacía si no ha jugado).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ID inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "ID de usuario inválido"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No hay sesión o el token no es válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Debes iniciar sesión"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No tienes permiso sobre este usuario.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "No tienes permiso para realizar esta acción"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Usuario no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Usuario no encontrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GameElo": {
+        "type": "object",
+        "properties": {
+          "before": {
+            "type": "number",
+            "example": 1000
+          },
+          "change": {
+            "type": "number",
+            "example": 16
+          },
+          "after": {
+            "type": "number",
+            "example": 1016
+          }
+        }
+      },
+      "GameRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "opponentId": {
+            "type": "string"
+          },
+          "opponentUsername": {
+            "type": "string",
+            "description": "Nombre actual del rival, o \"Usuario eliminado\" si ya no existe.",
+            "example": "BlockDropper99"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "victoria",
+              "derrota"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "topped-out",
+              "forfeit",
+              "disconnected"
+            ],
+            "description": "topped-out: un jugador llenó su tablero; forfeit: abandono; disconnected: no se reconectó a tiempo."
+          },
+          "score": {
+            "type": "integer",
+            "example": 58400
+          },
+          "lines": {
+            "type": "integer",
+            "example": 42
+          },
+          "level": {
+            "type": "integer",
+            "example": 5
+          },
+          "elo": {
+            "$ref": "#/components/schemas/GameElo"
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Duración en segundos (0 si la partida no llegó a empezar).",
+            "example": 381
+          },
+          "durationText": {
+            "type": "string",
+            "description": "Duración en formato mm:ss.",
+            "example": "06:21"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Inicio de la partida (o fin, si no llegó a empezar)."
+          }
+        }
+      },
+      "MatchHistory": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GameRecord"
+            }
+          },
+          "max": {
+            "type": "integer",
+            "description": "Partidas que se conservan por usuario.",
+            "example": 30
+          }
+        }
+      }
+    }
+  }
+}

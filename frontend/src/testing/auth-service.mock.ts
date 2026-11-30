@@ -19,6 +19,7 @@ export function createTestUser(overrides: Partial<IAuthUser> = {}): IAuthUser {
       highest_score_solo: 0,
       lines_destroyed: 0,
       powers_used: 0,
+      powers: { push: 0, shuffle: 0, block: 0, 'gravity-minus': 0, 'gravity-plus': 0, chaos: 0 },
     },
     ...overrides,
   };

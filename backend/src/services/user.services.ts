@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import type { IAuthUser } from '@shared/types/auth.types';
+import { History } from '../models/history.model';
 import { User } from '../models/user.model';
 import { HttpError } from '../types/httpError';
 import { isUserInMatchOrQueue } from '../realtime/socket';
@@ -118,6 +119,8 @@ export async function deleteUser(id: string, requesterId: string): Promise<void>
   const user = await User.findByIdAndDelete(id);
   if (!user) throw new HttpError(404, 'Usuario no encontrado');
 
-  // También se eliminan sus archivos de S3 (foto de perfil y fondos personalizados).
+  // También se eliminan sus archivos de S3 (foto de perfil y fondos personalizados)
+  // y su historial de partidas. Sus partidas siguen en el historial de sus rivales.
   await deleteAllUserFiles(user);
+  await History.deleteOne({ playerId: id });
 }
