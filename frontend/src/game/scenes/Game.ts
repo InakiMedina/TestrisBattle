@@ -3,6 +3,7 @@ import { GameObjects, Scene } from 'phaser';
 import type { PlayerStats } from '@shared/types/realtime.types';
 import { GAME_EVENTS, HEADER_ROWS, REGISTRY, SQUARE_SIZE, type GameMode } from '../constants';
 import { CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
+import { CAPTURED_KEYS, actionForKey } from '../input/key-bindings';
 import { COLS, ROWS, TetrisEngine } from '../logic/TetrisEngine';
 
 const BOARD_TOP = HEADER_ROWS * SQUARE_SIZE;
@@ -109,20 +110,18 @@ export class Game extends Scene
         if (!keyboard) return;
 
         // Evita que las flechas y el espacio desplacen la página.
-        keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
+        keyboard.addCapture(CAPTURED_KEYS);
 
         keyboard.on('keydown', (event: KeyboardEvent) => {
             if (!this.running || this.engine.isOver) return;
             if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
 
-            switch (event.code) {
-                case 'ArrowLeft': this.engine.moveLeft(); break;
-                case 'ArrowRight': this.engine.moveRight(); break;
-                case 'ArrowDown': this.engine.softDrop(); break;
-                case 'ArrowUp':
-                case 'KeyX': this.engine.rotate(1); break;
-                case 'KeyZ': this.engine.rotate(-1); break;
-                case 'Space': this.engine.hardDrop(); break;
+            switch (actionForKey(event.code)) {
+                case 'left': this.engine.moveLeft(); break;
+                case 'right': this.engine.moveRight(); break;
+                case 'softDrop': this.engine.softDrop(); break;
+                case 'rotate': this.engine.rotate(1); break;
+                case 'hardDrop': this.engine.hardDrop(); break;
                 default: return;
             }
             this.emitChanges();
