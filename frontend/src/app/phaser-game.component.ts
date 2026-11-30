@@ -11,6 +11,7 @@ import {
 } from "@angular/core";
 import Phaser from "phaser";
 import type { BoardSnapshot, PlayerStats } from "@shared/types/realtime.types";
+import type { PowerId } from "@shared/types/user.types";
 import StartGame from "../game/main";
 import { EventBus } from "../game/EventBus";
 import { GAME_EVENTS, REGISTRY, type GameMode, type SpectatorState } from "../game/constants";
@@ -76,6 +77,12 @@ export class PhaserGame
             this.sceneCallback(scene);
         }
     };
+
+    /** Aplica a este tablero un poder que lanzó el rival (solo en 'versus'). */
+    applyPower (power: PowerId)
+    {
+        this.game?.events.emit(GAME_EVENTS.applyPower, power);
+    }
 
     constructor ()
     {

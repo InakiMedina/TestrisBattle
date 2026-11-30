@@ -1,6 +1,7 @@
 import { EventBus } from '../EventBus';
 import { Core, GameObjects, Scene } from 'phaser';
 import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+import type { PowerId } from '@shared/types/user.types';
 import {
     GAME_EVENTS,
     HEADER_ROWS,
@@ -130,8 +131,10 @@ export class Game extends Scene
         const onRunningChange = (_parent: unknown, value: boolean) => { this.running = value; };
         this.registry.events.on(`changedata-${REGISTRY.running}`, onRunningChange);
 
-        // En 1 vs 1 el juego sigue avanzando aunque la pestaña esté en segundo plano.
+        // En 1 vs 1 el juego sigue avanzando aunque la pestaña esté en segundo plano,
+        // y recibe los poderes que lanza el rival.
         if (this.mode === 'versus') {
+            this.game.events.on(GAME_EVENTS.applyPower, this.onPower, this);
             this.backgroundClock = new BackgroundClock((elapsed) => this.advanceInBackground(elapsed));
             this.game.events.on(Core.Events.HIDDEN, this.onHidden, this);
             this.game.events.on(Core.Events.VISIBLE, this.onVisible, this);
@@ -143,10 +146,20 @@ export class Game extends Scene
             this.input.keyboard?.off('keydown');
             this.game.events.off(Core.Events.HIDDEN, this.onHidden, this);
             this.game.events.off(Core.Events.VISIBLE, this.onVisible, this);
+            this.game.events.off(GAME_EVENTS.applyPower, this.onPower, this);
             this.backgroundClock?.stop();
             this.backgroundClock = null;
         });
 
+        this.emitChanges();
+        this.render();
+    }
+
+    /** El rival lanzó un poder: se aplica a este tablero (algunos esperan a que se fije la pieza). */
+    private onPower (power: PowerId)
+    {
+        if (this.engine.isOver) return;
+        this.engine.applyPower(power);
         this.emitChanges();
         this.render();
     }

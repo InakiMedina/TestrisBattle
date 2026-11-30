@@ -45,4 +45,6 @@ export const GAME_EVENTS = {
   board: 'tetris:board',
   /** El jugador presionó la tecla para lanzar el dado de poderes. */
   powerRequest: 'tetris:power-request',
+  /** (Angular → escena) El rival lanzó un poder contra este tablero. */
+  applyPower: 'tetris:apply-power',
 } as const;

@@ -1,5 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject } from 'rxjs';
+import type { PowerId } from '@shared/types/user.types';
 import type {
   AckResponse,
   BoardSnapshot,
@@ -65,6 +67,7 @@ export class VersusStore {
   private readonly myStatsState = signal<PlayerStats>({ score: 0, level: 0, lines: 0 });
   private readonly nextPiecesState = signal<PieceType[]>([]);
   private readonly rollingState = signal(false);
+  private readonly incomingPowerSubject = new Subject<PowerId>();
 
   /** Estadísticas con las que se debe crear el tablero (retomar tras recargar). */
   private readonly resumeStatsState = signal<PlayerStats | null>(null);
@@ -118,6 +121,8 @@ export class VersusStore {
       pointsToNextPower: pointsToNextPower(stats?.score ?? 0, opponent?.powerBase ?? 0),
     };
   });
+  /** Poderes que lanza el rival y que se deben aplicar al tablero propio. */
+  readonly incomingPower$ = this.incomingPowerSubject.asObservable();
   /** El dado está girando (esperando la respuesta del servidor). */
   readonly rolling = this.rollingState.asReadonly();
   /** Se puede lanzar el dado: partida en curso y contador en 0. */
@@ -442,6 +447,7 @@ export class VersusStore {
   /** El rival lanzó el dado: se muestra su resultado y se avisa durante 5 segundos. */
   private onOpponentPower(roll: DiceRoll, powerBase: number): void {
     this.patchPlayer('opponent', { lastRoll: roll, powerBase });
+    if (!this.me()?.finished) this.incomingPowerSubject.next(roll.powerId);
     const name = this.opponent()?.username ?? 'Tu rival';
     const power = ALL_POWERS.find((item) => item.id === roll.powerId)?.name ?? roll.powerId;
     this.notifications.info(`¡${name} usó ${power}!`, POWER_NOTICE_MS);

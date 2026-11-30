@@ -254,4 +254,16 @@ describe('VersusStore', () => {
     expect(store.opponentStats().pointsToNextPower).toBe(1500);
     expect(notifications.info).toHaveBeenCalledWith('¡rival usó Chaos!', 5000);
   });
+
+  it('aplica a mi tablero el poder que lanza el rival, salvo si ya terminé', () => {
+    const received: string[] = [];
+    store.incomingPower$.subscribe((power) => received.push(power));
+    emit('match:found', snapshot());
+
+    emit('opponent:power', { roll: { face: 3, powerId: 'block' }, powerBase: 1500 });
+    store.reportGameOver({ score: 10, level: 0, lines: 0 });
+    emit('opponent:power', { roll: { face: 1, powerId: 'push' }, powerBase: 3000 });
+
+    expect(received).toEqual(['block']);
+  });
 });

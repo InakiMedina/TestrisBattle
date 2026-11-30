@@ -1,4 +1,5 @@
 import type { PlayerStats } from '@shared/types/realtime.types';
+import type { PowerId } from '@shared/types/user.types';
 import { rotateActivePiece, type ActivePiece } from '../components/ActivePiece';
 import { PIECE_SHAPES, type PieceMatrix, type PieceType } from './piece-data';
 export type { PieceType } from './piece-data';
@@ -23,6 +24,27 @@ export const PREVIEW_SIZE = 5;
 /** Paso máximo de simulación: el tiempo largo se avanza en pasos cortos. */
 const MAX_STEP_MS = 50;
 
+/** Poderes que se aplican después de que el jugador fija su pieza actual. */
+export type AfterLockPower = Extract<PowerId, 'block' | 'gravity-minus' | 'gravity-plus' | 'chaos'>;
+
+/** Gravity +: la siguiente pieza cae este número de veces más rápido. */
+export const GRAVITY_PLUS_FACTOR = 5;
+/** Chaos: huecos por fila (mínimo y máximo). */
+export const CHAOS_MIN_HOLES = 2;
+export const CHAOS_MAX_HOLES = 4;
+
+/** Chaos: filas que se agregan según la altura de la pila. */
+export function chaosRowsForHeight(height: number): number {
+  if (height <= 5) return 3;
+  if (height <= 10) return 2;
+  return 1;
+}
+
+function rotateMatrix(matrix: PieceMatrix): PieceMatrix {
+  const size = matrix.length;
+  return matrix.map((row, y) => row.map((_, x) => matrix[size - 1 - x]![y]!));
+}
+
 /** Milisegundos entre cada caída automática según el nivel. */
 export function gravityInterval(level: number): number {
   return Math.max(80, 800 - level * 70);
@@ -34,9 +56,19 @@ export class TetrisEngine {
   stats: PlayerStats;
   isOver = false;
 
+  /** Fuente de azar de los poderes (se puede reemplazar en las pruebas). */
+  random: () => number = Math.random;
+
   private readonly queue: PieceType[] = [];
   private gravityElapsed = 0;
   private lockElapsed = 0;
+
+  /** Poderes del rival que esperan a que el jugador fije su pieza (uno por pieza). */
+  private readonly pendingPowers: AfterLockPower[] = [];
+  /** Gravity -: la pieza actual no puede bajar ni dejarse caer. */
+  private dropsDisabled = false;
+  /** Gravity +: la pieza actual cae más rápido. */
+  private gravityFactor = 1;
 
   /**
    * @param initial Puntaje con el que arranca (para retomar una partida).
@@ -84,7 +116,7 @@ export class TetrisEngine {
     }
 
     this.gravityElapsed += deltaMs;
-    const interval = gravityInterval(this.stats.level);
+    const interval = gravityInterval(this.stats.level) / this.gravityFactor;
     while (this.gravityElapsed >= interval && !this.isGrounded()) {
       this.gravityElapsed -= interval;
       this.current.y++;
@@ -105,6 +137,59 @@ export class TetrisEngine {
     }
   }
 
+  /** Poderes que esperan a que el jugador fije su pieza. */
+  get pendingPowerCount(): number {
+    return this.pendingPowers.length;
+  }
+
+  /** La pieza actual tiene desactivados el soft drop y el hard drop (Gravity -). */
+  get dropsBlocked(): boolean {
+    return this.dropsDisabled;
+  }
+
+  /** Multiplicador de velocidad de la pieza actual (Gravity +). */
+  get speedFactor(): number {
+    return this.gravityFactor;
+  }
+
+  /**
+   * Aplica un poder que lanzó el rival.
+   * - Push y Shuffle: de inmediato.
+   * - Block, Gravity -, Gravity + y Chaos: cuando el jugador fija su pieza
+   *   actual, uno por cada pieza que fije.
+   */
+  applyPower(power: PowerId): void {
+    if (this.isOver) return;
+    switch (power) {
+      case 'push':
+        this.pushToWall(this.random() < 0.5 ? -1 : 1);
+        break;
+      case 'shuffle':
+        this.shuffleNext();
+        break;
+      default:
+        this.pendingPowers.push(power);
+    }
+  }
+
+  /** Push: mueve la pieza que cae hasta el borde izquierdo (-1) o derecho (1). */
+  pushToWall(direction: -1 | 1): void {
+    const piece = this.current;
+    if (this.isOver || !piece) return;
+    while (this.fits(piece.matrix, piece.x + direction, piece.y)) piece.x += direction;
+  }
+
+  /** Shuffle: revuelve las próximas piezas que ve el jugador. */
+  shuffleNext(): void {
+    this.fillQueue();
+    const next = this.queue.slice(0, PREVIEW_SIZE);
+    for (let i = next.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [next[i], next[j]] = [next[j]!, next[i]!];
+    }
+    this.queue.splice(0, PREVIEW_SIZE, ...next);
+  }
+
   moveLeft(): void {
     this.shift(-1);
   }
@@ -116,7 +201,7 @@ export class TetrisEngine {
   /** Baja una fila (1 punto). */
   softDrop(): void {
     const piece = this.current;
-    if (this.isOver || !piece) return;
+    if (this.isOver || !piece || this.dropsDisabled) return;
     if (this.fits(piece.matrix, piece.x, piece.y + 1)) {
       piece.y++;
       this.stats = { ...this.stats, score: this.stats.score + 1 };
@@ -127,7 +212,7 @@ export class TetrisEngine {
   /** Deja caer la pieza hasta el fondo (2 puntos por fila). */
   hardDrop(): void {
     const piece = this.current;
-    if (this.isOver || !piece) return;
+    if (this.isOver || !piece || this.dropsDisabled) return;
     const target = this.ghostY;
     const distance = target - piece.y;
     piece.y = target;
@@ -174,6 +259,10 @@ export class TetrisEngine {
     const piece = this.current;
     if (!piece) return;
 
+    // Filas que ya estaban llenas (por la pieza de un Block): no se eliminan
+    // hasta que el jugador complete una línea él mismo.
+    const fullBefore = this.countFullRows();
+
     piece.matrix.forEach((row, r) =>
       row.forEach((filled, c) => {
         const y = piece.y + r;
@@ -183,12 +272,95 @@ export class TetrisEngine {
 
     // Si quedó algo por encima del tablero, el jugador pierde.
     const lockedAboveTop = piece.matrix.some((row, r) => row.some((filled) => filled && piece.y + r < 0));
-    this.clearLines();
+    if (this.countFullRows() > fullBefore) this.clearLines();
     if (lockedAboveTop) {
       this.endGame();
       return;
     }
+
+    // Los efectos de Gravity - y Gravity + duran solo la pieza que se acaba de fijar.
+    this.dropsDisabled = false;
+    this.gravityFactor = 1;
+
+    // Un poder pendiente del rival por cada pieza fijada.
+    const power = this.pendingPowers.shift();
+    if (power === 'block' && !this.placeRandomPiece()) return this.endGame();
+    if (power === 'chaos' && !this.addChaosRows()) return this.endGame();
+
     this.spawn();
+    if (power === 'gravity-minus') this.dropsDisabled = true;
+    if (power === 'gravity-plus') this.gravityFactor = GRAVITY_PLUS_FACTOR;
+  }
+
+  private countFullRows(): number {
+    return this.board.filter((row) => row.every((cell) => cell !== null)).length;
+  }
+
+  /** Altura de la pila: filas desde el fondo hasta el bloque más alto (0 si está vacía). */
+  stackHeight(): number {
+    const top = this.board.findIndex((row) => row.some((cell) => cell !== null));
+    return top === -1 ? 0 : ROWS - top;
+  }
+
+  /**
+   * Block: deja caer una pieza al azar (tipo, rotación y columna) directo sobre
+   * la pila. No elimina las líneas que complete. Devuelve false si no cabe.
+   */
+  private placeRandomPiece(): boolean {
+    const type = PIECE_TYPES[Math.floor(this.random() * PIECE_TYPES.length)]!;
+    let matrix = PIECE_SHAPES[type].map((row) => [...row]);
+    const turns = Math.floor(this.random() * 4);
+    for (let i = 0; i < turns; i++) matrix = rotateMatrix(matrix);
+
+    // Columnas donde la pieza cabe dentro del tablero (empezando por encima).
+    const startY = -matrix.length;
+    const columns: number[] = [];
+    for (let x = -matrix.length; x <= COLS; x++) {
+      if (this.fits(matrix, x, startY)) columns.push(x);
+    }
+    if (columns.length === 0) return false;
+
+    const x = columns[Math.floor(this.random() * columns.length)]!;
+    let y = startY;
+    while (this.fits(matrix, x, y + 1)) y++;
+
+    let fitsInBoard = true;
+    matrix.forEach((row, r) =>
+      row.forEach((filled, c) => {
+        if (!filled) return;
+        if (y + r < 0) fitsInBoard = false;
+        else this.board[y + r]![x + c] = type;
+      }),
+    );
+    return fitsInBoard;
+  }
+
+  /**
+   * Chaos: agrega filas con huecos encima de la pila (3, 2 o 1 según su altura).
+   * Devuelve false si no caben y la pila sale del tablero.
+   */
+  private addChaosRows(): boolean {
+    const rows = chaosRowsForHeight(this.stackHeight());
+    const top = ROWS - this.stackHeight();
+    for (let i = 1; i <= rows; i++) {
+      const y = top - i;
+      if (y < 0) return false;
+      this.board[y] = this.chaosRow();
+    }
+    return true;
+  }
+
+  private chaosRow(): Cell[] {
+    const holes = CHAOS_MIN_HOLES + Math.floor(this.random() * (CHAOS_MAX_HOLES - CHAOS_MIN_HOLES + 1));
+    const columns = Array.from({ length: COLS }, (_, x) => x);
+    for (let i = columns.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [columns[i], columns[j]] = [columns[j]!, columns[i]!];
+    }
+    const empty = new Set(columns.slice(0, holes));
+    return Array.from({ length: COLS }, (_, x) =>
+      empty.has(x) ? null : PIECE_TYPES[Math.floor(this.random() * PIECE_TYPES.length)]!,
+    );
   }
 
   private clearLines(): void {

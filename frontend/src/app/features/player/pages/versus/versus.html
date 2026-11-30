@@ -25,6 +25,7 @@
 
       @if (store.showBoard()) {
         <phaser-game
+          #myGame
           mode="versus"
           [running]="store.isPlaying() && !store.me()?.finished"
           [initialStats]="store.resumeStats()"
