@@ -7,7 +7,8 @@ export const BOARD_COLS = 10;
 const PIECES: readonly PieceLetter[] = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
 const CELLS_REGEX = new RegExp(`^[IOTSZJL.]{${BOARD_ROWS * BOARD_COLS}}$`);
 const MAX_ACTIVE_CELLS = 4;
-const MAX_NEXT_PIECES = 3;
+/** Debe coincidir con PREVIEW_SIZE de frontend/src/game/logic/TetrisEngine.ts. */
+const MAX_NEXT_PIECES = 5;
 /** Filas por encima del tablero donde puede aparecer una pieza nueva. */
 const MIN_ACTIVE_Y = -4;
 

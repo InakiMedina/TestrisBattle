@@ -10,13 +10,13 @@ describe('NextPieces', () => {
     fixture = TestBed.createComponent(NextPieces);
   });
 
-  it('muestra las próximas piezas del jugador', () => {
-    fixture.componentRef.setInput('pieces', ['I', 'O', 'T']);
+  it('muestra las 5 próximas piezas del jugador', () => {
+    fixture.componentRef.setInput('pieces', ['I', 'O', 'T', 'S', 'Z', 'J']);
     fixture.componentRef.setInput('showPieces', true);
     fixture.detectChanges();
 
     expect(root().querySelector('h3')?.textContent).toContain('Next');
-    expect(root().querySelectorAll('.piece')).toHaveLength(3);
+    expect(root().querySelectorAll('.piece')).toHaveLength(5);
   });
 
   it('muestra las próximas piezas del rival durante la partida', () => {

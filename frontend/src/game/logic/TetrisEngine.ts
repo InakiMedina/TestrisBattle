@@ -18,7 +18,8 @@ const PIECE_TYPES = Object.keys(PIECE_SHAPES) as PieceType[];
 const LINE_POINTS = [0, 100, 300, 500, 800];
 const LINES_PER_LEVEL = 10;
 const LOCK_DELAY_MS = 500;
-const PREVIEW_SIZE = 3;
+/** Próximas piezas que ve el jugador. */
+export const PREVIEW_SIZE = 5;
 /** Paso máximo de simulación: el tiempo largo se avanza en pasos cortos. */
 const MAX_STEP_MS = 50;
 

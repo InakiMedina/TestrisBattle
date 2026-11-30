@@ -1,6 +1,11 @@
-import { COLS, ROWS, TetrisEngine } from './TetrisEngine';
+import { COLS, PREVIEW_SIZE, ROWS, TetrisEngine } from './TetrisEngine';
 
 describe('TetrisEngine', () => {
+  it('muestra 5 próximas piezas', () => {
+    expect(PREVIEW_SIZE).toBe(5);
+    expect(new TetrisEngine().nextPieces).toHaveLength(5);
+  });
+
   it('cuenta las líneas eliminadas en sus estadísticas', () => {
     const engine = new TetrisEngine();
     for (let x = 0; x < COLS; x++) engine.board[ROWS - 1]![x] = x >= 3 && x <= 6 ? null : 'O';

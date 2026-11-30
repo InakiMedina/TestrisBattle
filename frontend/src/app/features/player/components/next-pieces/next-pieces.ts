@@ -4,6 +4,7 @@ import {
   PIECE_PREVIEW_SHAPES,
   type PieceType,
 } from '../../../../../game/logic/piece-data';
+import { PREVIEW_SIZE } from '../../../../../game/logic/TetrisEngine';
 
 @Component({
   selector: 'app-next-pieces',
@@ -18,4 +19,5 @@ export class NextPieces {
   readonly showPieces = input(false);
   protected readonly shapes = PIECE_PREVIEW_SHAPES;
   protected readonly colors = PIECE_COLORS;
+  protected readonly previewSize = PREVIEW_SIZE;
 }

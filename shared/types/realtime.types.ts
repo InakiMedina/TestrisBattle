@@ -31,7 +31,7 @@ export interface BoardSnapshot {
   cells: string;
   /** Pieza que va cayendo: su tipo y sus celdas [x, y] (y < 0 = arriba del tablero). */
   active: { type: PieceLetter; cells: Array<[number, number]> } | null;
-  /** Próximas piezas (hasta 3). */
+  /** Próximas piezas (hasta 5). */
   next: PieceLetter[];
 }
 
