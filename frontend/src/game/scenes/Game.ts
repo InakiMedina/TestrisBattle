@@ -1,12 +1,16 @@
 import { EventBus } from '../EventBus';
-import { GameObjects, Scene } from 'phaser';
+import { Core, GameObjects, Scene } from 'phaser';
 import type { PlayerStats } from '@shared/types/realtime.types';
 import { GAME_EVENTS, HEADER_ROWS, REGISTRY, SQUARE_SIZE, type GameMode } from '../constants';
 import { CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
 import { CAPTURED_KEYS, actionForKey } from '../input/key-bindings';
+import { BackgroundClock } from '../logic/background-clock';
 import { COLS, ROWS, TetrisEngine } from '../logic/TetrisEngine';
 
 const BOARD_TOP = HEADER_ROWS * SQUARE_SIZE;
+
+/** Paso máximo por cuadro cuando la pestaña está visible. */
+const MAX_FRAME_MS = 1000;
 
 /**
  * Partida de Tetris.
@@ -15,6 +19,7 @@ const BOARD_TOP = HEADER_ROWS * SQUARE_SIZE;
  *
  * En modo 'versus' Angular controla cuándo corre (registry 'running') y recibe
  * el puntaje, las siguientes piezas y el fin del juego por `game.events`.
+ * Con la pestaña en segundo plano, un reloj propio sigue avanzando el juego.
  */
 export class Game extends Scene
 {
@@ -30,6 +35,7 @@ export class Game extends Scene
     private lastScore = -1;
     private lastNext = '';
     private overHandled = false;
+    private backgroundClock: BackgroundClock | null = null;
 
     constructor ()
     {
@@ -84,9 +90,22 @@ export class Game extends Scene
         // Angular cambia 'running' cuando inicia o termina la partida.
         const onRunningChange = (_parent: unknown, value: boolean) => { this.running = value; };
         this.registry.events.on(`changedata-${REGISTRY.running}`, onRunningChange);
+
+        // En 1 vs 1 el juego sigue avanzando aunque la pestaña esté en segundo plano.
+        if (this.mode === 'versus') {
+            this.backgroundClock = new BackgroundClock((elapsed) => this.advanceInBackground(elapsed));
+            this.game.events.on(Core.Events.HIDDEN, this.onHidden, this);
+            this.game.events.on(Core.Events.VISIBLE, this.onVisible, this);
+            if (document.hidden) this.onHidden();
+        }
+
         this.events.once('shutdown', () => {
             this.registry.events.off(`changedata-${REGISTRY.running}`, onRunningChange);
             this.input.keyboard?.off('keydown');
+            this.game.events.off(Core.Events.HIDDEN, this.onHidden, this);
+            this.game.events.off(Core.Events.VISIBLE, this.onVisible, this);
+            this.backgroundClock?.stop();
+            this.backgroundClock = null;
         });
 
         this.emitChanges();
@@ -98,10 +117,29 @@ export class Game extends Scene
     override update (_time: number, delta: number)
     {
         if (!this.running || this.engine.isOver) return;
-        // Limita el salto si la pestaña estuvo en segundo plano.
-        this.engine.tick(Math.min(delta, 100));
+        this.engine.advance(Math.min(delta, MAX_FRAME_MS));
         this.emitChanges();
         this.render();
+    }
+
+    private onHidden ()
+    {
+        this.backgroundClock?.start();
+    }
+
+    private onVisible ()
+    {
+        // Phaser reanuda su ciclo; desde aquí vuelve a avanzar en update().
+        this.backgroundClock?.stop();
+        this.render();
+    }
+
+    /** Con la pestaña oculta: avanza el tiempo real transcurrido y avisa a Angular. */
+    private advanceInBackground (elapsed: number)
+    {
+        if (!this.running || this.engine.isOver) return;
+        this.engine.advance(elapsed);
+        this.emitChanges();
     }
 
     private setupKeyboard ()

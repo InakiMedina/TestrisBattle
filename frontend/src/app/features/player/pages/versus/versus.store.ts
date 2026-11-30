@@ -20,6 +20,7 @@ import {
   POINTS_REQUIRED_FOR_POWER,
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
+import { SendThrottle } from './send-throttle';
 
 export type VersusView = 'idle' | 'queued' | 'match';
 
@@ -109,8 +110,10 @@ export class VersusStore {
   });
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  private statsTimer: ReturnType<typeof setTimeout> | null = null;
-  private pendingStats: PlayerStats | null = null;
+  // volatile: si no hay conexión se descarta; al reconectar se reenvía el último.
+  private readonly statsSender = new SendThrottle<PlayerStats>(STATS_THROTTLE_MS, (stats) => {
+    if (this.phase() !== 'finished') this.realtime.send('game:update', stats);
+  });
 
   constructor() {
     this.listen();
@@ -173,13 +176,7 @@ export class VersusStore {
   reportStats(stats: PlayerStats): void {
     this.myStatsState.set(stats);
     this.activity.setLatestStats(stats);
-    this.pendingStats = stats;
-    if (this.statsTimer !== null) return;
-    this.flushStats();
-    this.statsTimer = setTimeout(() => {
-      this.statsTimer = null;
-      if (this.pendingStats) this.flushStats();
-    }, STATS_THROTTLE_MS);
+    this.statsSender.push(stats);
   }
 
   reportNextPieces(pieces: PieceType[]): void {
@@ -191,6 +188,7 @@ export class VersusStore {
     this.myStatsState.set(stats);
     this.activity.setLatestStats(stats);
     this.patchPlayer('you', { finished: true, stats });
+    this.statsSender.cancel();
     this.realtime.send('game:over', stats, { buffered: true });
   }
 
@@ -330,14 +328,6 @@ export class VersusStore {
   // Utilidades
   // -------------------------------------------------------------------------
 
-  private flushStats(): void {
-    const stats = this.pendingStats;
-    this.pendingStats = null;
-    if (!stats || this.phase() === 'finished') return;
-    // volatile: si no hay conexión se descarta; al reconectar se reenvía el último.
-    this.realtime.send('game:update', stats);
-  }
-
   private startCountdown(startsAt: number, serverTime: number): void {
     this.stopCountdown();
     const offset = serverTime - Date.now(); // diferencia entre relojes
@@ -379,7 +369,7 @@ export class VersusStore {
     this.stopCountdown();
     this.matchState.set(null);
     this.resumeStatsState.set(null);
-    this.pendingStats = null;
+    this.statsSender.cancel();
     this.myStatsState.set({ score: 0, level: 0, lines: 0 });
     this.activity.setLatestStats(this.myStatsState());
     this.nextPiecesState.set([]);
@@ -409,7 +399,7 @@ export class VersusStore {
   /** Al salir de la vista se abandona la cola o la partida en curso. */
   private onLeaveView(): void {
     this.stopCountdown();
-    if (this.statsTimer !== null) clearTimeout(this.statsTimer);
+    this.statsSender.cancel();
     if (!this.realtime.isConnected()) return;
     const stage = this.activity.stage();
     if (stage === 'queue') {
