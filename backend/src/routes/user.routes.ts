@@ -6,6 +6,7 @@ import {
   validateObjectId,
   validateUpdateUser,
 } from '../middlewares/userValidation';
+import matchHistoryRoutes from './matchHistory.routes';
 import userFilesRoutes from './userFiles.routes';
 
 const router = Router();
@@ -19,5 +20,8 @@ router.delete('/:id', requireRole('admin'), validateObjectId, controller.deleteU
 
 // Archivos del usuario en S3 (foto de perfil y fondos personalizados)
 router.use(userFilesRoutes);
+
+// Historial de partidas 1 vs 1
+router.use(matchHistoryRoutes);
 
 export default router;
