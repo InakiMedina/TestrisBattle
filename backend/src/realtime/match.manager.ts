@@ -427,16 +427,17 @@ export class MatchManager {
       DEFAULT_ELO_K_FACTOR,
     );
 
+    // El elo nunca baja de 0; el cambio se conserva tal como lo dio la fórmula.
     return {
       [playerA.id]: {
         before: playerA.elo,
         change: changes.playerA,
-        after: playerA.elo + changes.playerA,
+        after: Math.max(0, playerA.elo + changes.playerA),
       },
       [playerB.id]: {
         before: playerB.elo,
         change: changes.playerB,
-        after: playerB.elo + changes.playerB,
+        after: Math.max(0, playerB.elo + changes.playerB),
       },
     };
   }

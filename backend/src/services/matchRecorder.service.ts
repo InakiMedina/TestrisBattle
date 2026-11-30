@@ -2,11 +2,12 @@ import type { IGameRecord } from '@shared/types/history.types';
 import type { EloRatingChange, MatchEndReason, PlayerStats } from '@shared/types/realtime.types';
 import { addGameToHistory } from '../models/history.model';
 import { User } from '../models/user.model';
+import { getLeagueNameByElo } from './league';
 
 // Guarda en MongoDB el resultado de una partida 1 vs 1 terminada:
 // - un registro en el historial de cada jugador (desde su punto de vista), y
-// - sus estadísticas acumuladas (partidas jugadas, líneas y mejor puntaje).
-// No modifica el elo ni la liga del usuario.
+// - en el usuario: su elo y liga nuevos, y sus estadísticas acumuladas
+//   (partidas jugadas, líneas y mejor puntaje).
 
 export interface FinishedMatchPlayer {
   id: string;
@@ -58,6 +59,7 @@ async function savePlayer(
   await User.updateOne(
     { _id: player.id },
     {
+      $set: { elo: player.elo.after, league: getLeagueNameByElo(player.elo.after) },
       $inc: { 'stats.games_played': 1, 'stats.lines_destroyed': player.stats.lines },
       $max: { 'stats.highest_score_rank': player.stats.score },
     },
