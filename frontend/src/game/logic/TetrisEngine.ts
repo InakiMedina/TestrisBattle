@@ -37,12 +37,23 @@ export class TetrisEngine {
   private gravityElapsed = 0;
   private lockElapsed = 0;
 
-  constructor(initial: Partial<PlayerStats> = {}) {
+  /**
+   * @param initial Puntaje con el que arranca (para retomar una partida).
+   * @param initialBoard Piezas fijas con las que arranca (para retomar una partida).
+   */
+  constructor(initial: Partial<PlayerStats> = {}, initialBoard: Cell[][] | null = null) {
     this.stats = {
       score: initial.score ?? 0,
       lines: initial.lines ?? 0,
       level: initial.level ?? Math.floor((initial.lines ?? 0) / LINES_PER_LEVEL),
     };
+    if (initialBoard) {
+      initialBoard.forEach((row, y) =>
+        row.forEach((cell, x) => {
+          if (y < ROWS && x < COLS) this.board[y]![x] = cell;
+        }),
+      );
+    }
     this.spawn();
   }
 

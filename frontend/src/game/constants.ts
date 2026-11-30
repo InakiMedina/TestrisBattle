@@ -3,18 +3,34 @@ export const SQUARE_SIZE = 34;
 /** Filas libres arriba del tablero, donde se muestra el puntaje. */
 export const HEADER_ROWS = 4;
 
+import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+
 /**
  * Modo en el que arranca el juego:
  * - 'practice': menú principal con botón Play y juego libre (/practice).
  * - 'versus': sin menú; Angular decide cuándo corre el juego (/versus).
+ *   Sigue avanzando aunque la pestaña esté en segundo plano.
+ * - 'spectator': solo dibuja el tablero del rival que llega por socket (/versus).
  */
-export type GameMode = 'practice' | 'versus';
+export type GameMode = 'practice' | 'versus' | 'spectator';
+
+/** Lo que dibuja el modo 'spectator'. */
+export interface SpectatorState {
+  board: BoardSnapshot | null;
+  stats: PlayerStats;
+  /** El rival llenó su tablero. */
+  finished: boolean;
+}
 
 /** Claves del registry de Phaser que Angular escribe para configurar el juego. */
 export const REGISTRY = {
   mode: 'mode',
   running: 'running',
   initialStats: 'initialStats',
+  /** Piezas fijas con las que arranca el tablero (al retomar una partida). */
+  initialBoard: 'initialBoard',
+  /** Solo en 'spectator': el estado del rival a dibujar. */
+  spectator: 'spectator',
 } as const;
 
 /**
@@ -25,4 +41,6 @@ export const GAME_EVENTS = {
   stats: 'tetris:stats',
   next: 'tetris:next',
   over: 'tetris:game-over',
+  /** El tablero cambió (piezas fijas, pieza que cae o próximas piezas). */
+  board: 'tetris:board',
 } as const;

@@ -1,8 +1,6 @@
 <section class="next-panel">
   <h3>{{ opponent() ? 'Rival' : 'Next' }}</h3>
-  @if (opponent()) {
-    <p class="panel-hint">{{ opponentName() ?? '—' }}</p>
-  } @else if (showPieces()) {
+  @if (showPieces() && pieces().length > 0) {
     @for (type of pieces().slice(0, 3); track $index) {
       <div class="piece" [attr.aria-label]="'Pieza ' + type">
         @for (row of shapes[type]; track $index) {
@@ -14,6 +12,8 @@
         }
       </div>
     }
+  } @else if (opponent()) {
+    <p class="panel-hint">{{ opponentName() ?? '—' }}</p>
   } @else {
     <p class="panel-hint">Inicia una partida</p>
   }

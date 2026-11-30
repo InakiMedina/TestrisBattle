@@ -1,11 +1,19 @@
 import { EventBus } from '../EventBus';
 import { Core, GameObjects, Scene } from 'phaser';
-import type { PlayerStats } from '@shared/types/realtime.types';
-import { GAME_EVENTS, HEADER_ROWS, REGISTRY, SQUARE_SIZE, type GameMode } from '../constants';
+import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+import {
+    GAME_EVENTS,
+    HEADER_ROWS,
+    REGISTRY,
+    SQUARE_SIZE,
+    type GameMode,
+    type SpectatorState,
+} from '../constants';
 import { CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
 import { CAPTURED_KEYS, actionForKey } from '../input/key-bindings';
 import { BackgroundClock } from '../logic/background-clock';
-import { COLS, ROWS, TetrisEngine } from '../logic/TetrisEngine';
+import { boardSnapshotKey, parseBoardCells, toBoardSnapshot } from '../logic/board-snapshot';
+import { COLS, ROWS, TetrisEngine, type Cell } from '../logic/TetrisEngine';
 
 const BOARD_TOP = HEADER_ROWS * SQUARE_SIZE;
 
@@ -18,8 +26,11 @@ const MAX_FRAME_MS = 1000;
  * cuadros del atlas 'pieces', lee el teclado y avanza el juego en update().
  *
  * En modo 'versus' Angular controla cuándo corre (registry 'running') y recibe
- * el puntaje, las siguientes piezas y el fin del juego por `game.events`.
+ * el puntaje, el tablero, las siguientes piezas y el fin del juego por `game.events`.
  * Con la pestaña en segundo plano, un reloj propio sigue avanzando el juego.
+ *
+ * En modo 'spectator' no hay motor ni teclado: solo dibuja el tablero del
+ * rival que Angular escribe en el registry 'spectator'.
  */
 export class Game extends Scene
 {
@@ -34,6 +45,7 @@ export class Game extends Scene
     private running = true;
     private lastScore = -1;
     private lastNext = '';
+    private lastBoard = '';
     private overHandled = false;
     private backgroundClock: BackgroundClock | null = null;
 
@@ -48,10 +60,8 @@ export class Game extends Scene
         this.running = this.mode === 'practice' || this.registry.get(REGISTRY.running) === true;
         this.lastScore = -1;
         this.lastNext = '';
+        this.lastBoard = '';
         this.overHandled = false;
-
-        const initialStats: PlayerStats | null = this.registry.get(REGISTRY.initialStats) ?? null;
-        this.engine = new TetrisEngine(initialStats ?? {});
 
         const surfaceBackground = getComputedStyle(document.documentElement)
             .getPropertyValue('--app-surface-background')
@@ -68,8 +78,6 @@ export class Game extends Scene
                     .setVisible(false)
             )
         );
-        this.ghostPiece = new RandomPiece(this, 0.25);
-        this.currentPiece = new RandomPiece(this);
 
         this.score = this.add.text(SQUARE_SIZE * COLS / 2, 40, '', {
             fontFamily: 'Arial',
@@ -84,6 +92,37 @@ export class Game extends Scene
             color: '#e8ad00',
             align: 'center'
         }).setOrigin(0.5);
+
+        if (this.mode === 'spectator') {
+            this.createSpectator();
+        } else {
+            this.createPlayer();
+        }
+
+        EventBus.emit('current-scene-ready', this);
+    }
+
+    override update (_time: number, delta: number)
+    {
+        if (this.mode === 'spectator') return;
+        if (!this.running || this.engine.isOver) return;
+        this.engine.advance(Math.min(delta, MAX_FRAME_MS));
+        this.emitChanges();
+        this.render();
+    }
+
+    // -------------------------------------------------------------------------
+    // Jugador (práctica y 1 vs 1)
+    // -------------------------------------------------------------------------
+
+    private createPlayer ()
+    {
+        const initialStats: PlayerStats | null = this.registry.get(REGISTRY.initialStats) ?? null;
+        const initialBoard: BoardSnapshot | null = this.registry.get(REGISTRY.initialBoard) ?? null;
+        this.engine = new TetrisEngine(initialStats ?? {}, parseBoardCells(initialBoard?.cells));
+
+        this.ghostPiece = new RandomPiece(this, 0.25);
+        this.currentPiece = new RandomPiece(this);
 
         this.setupKeyboard();
 
@@ -108,16 +147,6 @@ export class Game extends Scene
             this.backgroundClock = null;
         });
 
-        this.emitChanges();
-        this.render();
-
-        EventBus.emit('current-scene-ready', this);
-    }
-
-    override update (_time: number, delta: number)
-    {
-        if (!this.running || this.engine.isOver) return;
-        this.engine.advance(Math.min(delta, MAX_FRAME_MS));
         this.emitChanges();
         this.render();
     }
@@ -167,40 +196,11 @@ export class Game extends Scene
         });
     }
 
-    private drawBoardBackground ()
-    {
-        const width = COLS * SQUARE_SIZE;
-        const height = ROWS * SQUARE_SIZE;
-
-        this.add.rectangle(0, BOARD_TOP, width, height, 0x0a0919, 0.85).setOrigin(0);
-
-        const grid = this.add.graphics();
-        grid.lineStyle(1, 0xffffff, 0.06);
-        for (let x = 0; x <= COLS; x++) {
-            grid.lineBetween(x * SQUARE_SIZE, BOARD_TOP, x * SQUARE_SIZE, BOARD_TOP + height);
-        }
-        for (let y = 0; y <= ROWS; y++) {
-            grid.lineBetween(0, BOARD_TOP + y * SQUARE_SIZE, width, BOARD_TOP + y * SQUARE_SIZE);
-        }
-    }
-
     private render ()
     {
         const { board, current, isOver, stats } = this.engine;
 
-        board.forEach((row, y) =>
-            row.forEach((cell, x) => {
-                const image = this.boardCells[y][x];
-                if (!cell) {
-                    image.setVisible(false);
-                    return;
-                }
-                image.setVisible(true)
-                    .setFrame(CELL_FRAMES[cell])
-                    .setDisplaySize(SQUARE_SIZE, SQUARE_SIZE)
-                    .setTint(isOver ? 0x777777 : 0xffffff);
-            })
-        );
+        this.drawCells(board, isOver);
 
         if (current) {
             this.ghostPiece.show(current, this.engine.ghostY);
@@ -210,8 +210,7 @@ export class Game extends Scene
             this.currentPiece.hide();
         }
 
-        this.score.setText(`Score: ${stats.score}`);
-        this.details.setText(`Level ${stats.level}   ·   Lines ${stats.lines}`);
+        this.drawHeader(stats);
     }
 
     /** Avisa a Angular de los cambios y maneja el fin del juego. */
@@ -231,6 +230,15 @@ export class Game extends Scene
             this.game.events.emit(GAME_EVENTS.next, next);
         }
 
+        if (this.mode === 'versus') {
+            const snapshot = toBoardSnapshot(this.engine.board, this.engine.current, next);
+            const boardKey = boardSnapshotKey(snapshot);
+            if (boardKey !== this.lastBoard) {
+                this.lastBoard = boardKey;
+                this.game.events.emit(GAME_EVENTS.board, snapshot);
+            }
+        }
+
         if (isOver && !this.overHandled) {
             this.overHandled = true;
             this.game.events.emit(GAME_EVENTS.over, { ...stats });
@@ -247,4 +255,84 @@ export class Game extends Scene
     {
         this.scene.start('GameOver', { score: this.engine.stats.score });
     }
+
+    // -------------------------------------------------------------------------
+    // Espectador (tablero del rival)
+    // -------------------------------------------------------------------------
+
+    private createSpectator ()
+    {
+        const onSpectatorChange = (_parent: unknown, value: SpectatorState | null) => this.renderSpectator(value);
+        this.registry.events.on(`changedata-${REGISTRY.spectator}`, onSpectatorChange);
+        this.events.once('shutdown', () => {
+            this.registry.events.off(`changedata-${REGISTRY.spectator}`, onSpectatorChange);
+        });
+
+        this.renderSpectator(this.registry.get(REGISTRY.spectator) ?? null);
+    }
+
+    private renderSpectator (state: SpectatorState | null)
+    {
+        const board = parseBoardCells(state?.board?.cells) ?? emptyBoard();
+
+        // La pieza que va cayendo se dibuja sobre las piezas fijas (sin sombra).
+        const active = state?.board?.active;
+        if (active && !state?.finished) {
+            for (const [x, y] of active.cells) {
+                if (y >= 0 && y < ROWS && x >= 0 && x < COLS) board[y]![x] = active.type;
+            }
+        }
+
+        this.drawCells(board, state?.finished ?? false);
+        this.drawHeader(state?.stats ?? { score: 0, level: 0, lines: 0 });
+    }
+
+    // -------------------------------------------------------------------------
+    // Dibujo común
+    // -------------------------------------------------------------------------
+
+    private drawBoardBackground ()
+    {
+        const width = COLS * SQUARE_SIZE;
+        const height = ROWS * SQUARE_SIZE;
+
+        this.add.rectangle(0, BOARD_TOP, width, height, 0x0a0919, 0.85).setOrigin(0);
+
+        const grid = this.add.graphics();
+        grid.lineStyle(1, 0xffffff, 0.06);
+        for (let x = 0; x <= COLS; x++) {
+            grid.lineBetween(x * SQUARE_SIZE, BOARD_TOP, x * SQUARE_SIZE, BOARD_TOP + height);
+        }
+        for (let y = 0; y <= ROWS; y++) {
+            grid.lineBetween(0, BOARD_TOP + y * SQUARE_SIZE, width, BOARD_TOP + y * SQUARE_SIZE);
+        }
+    }
+
+    private drawCells (board: Cell[][], isOver: boolean)
+    {
+        board.forEach((row, y) =>
+            row.forEach((cell, x) => {
+                const image = this.boardCells[y][x];
+                if (!cell) {
+                    image.setVisible(false);
+                    return;
+                }
+                image.setVisible(true)
+                    .setFrame(CELL_FRAMES[cell])
+                    .setDisplaySize(SQUARE_SIZE, SQUARE_SIZE)
+                    .setTint(isOver ? 0x777777 : 0xffffff);
+            })
+        );
+    }
+
+    private drawHeader (stats: PlayerStats)
+    {
+        this.score.setText(`Score: ${stats.score}`);
+        this.details.setText(`Level ${stats.level}   ·   Lines ${stats.lines}`);
+    }
+}
+
+function emptyBoard (): Cell[][]
+{
+    return Array.from({ length: ROWS }, () => Array<Cell>(COLS).fill(null));
 }

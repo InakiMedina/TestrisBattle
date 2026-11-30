@@ -2,11 +2,13 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type {
   AckResponse,
+  BoardSnapshot,
   MatchPlayer,
   MatchSnapshot,
   PlayerStats,
   SyncResponse,
 } from '@shared/types/realtime.types';
+import type { SpectatorState } from '../../../../../game/constants';
 import type { PieceType } from '../../../../../game/logic/piece-data';
 import { AuthService } from '../../../../core/auth/auth.service';
 import {
@@ -24,8 +26,9 @@ import { SendThrottle } from './send-throttle';
 
 export type VersusView = 'idle' | 'queued' | 'match';
 
-/** Cada cuánto se envía como máximo el puntaje al servidor. */
+/** Cada cuánto se envían como máximo el puntaje y el tablero al servidor. */
 const STATS_THROTTLE_MS = 100;
+const BOARD_THROTTLE_MS = 100;
 
 /**
  * Estado de la vista 1 vs 1.
@@ -52,6 +55,10 @@ export class VersusStore {
 
   /** Estadísticas con las que se debe crear el tablero (retomar tras recargar). */
   private readonly resumeStatsState = signal<PlayerStats | null>(null);
+  /** Tablero con el que se debe crear el juego (retomar tras recargar). */
+  private readonly resumeBoardState = signal<BoardSnapshot | null>(null);
+  /** Último tablero propio, para reenviarlo al reconectar. */
+  private lastBoard: BoardSnapshot | null = null;
 
   readonly view = this.viewState.asReadonly();
   readonly match = this.matchState.asReadonly();
@@ -73,6 +80,7 @@ export class VersusStore {
   });
   readonly nextPieces = this.nextPiecesState.asReadonly();
   readonly resumeStats = this.resumeStatsState.asReadonly();
+  readonly resumeBoard = this.resumeBoardState.asReadonly();
 
   readonly isConnected = this.realtime.isConnected;
   readonly phase = computed(() => this.matchState()?.phase ?? null);
@@ -90,6 +98,19 @@ export class VersusStore {
       pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
     };
   });
+  /** Lo que dibuja el tablero del rival. */
+  readonly opponentView = computed<SpectatorState | null>(() => {
+    const opponent = this.opponent();
+    if (!opponent) return null;
+    // El servidor no avisa por separado que el rival llenó su tablero: se deduce
+    // del resultado (perdió por tablero lleno).
+    const result = this.matchState()?.result;
+    const toppedOut =
+      !!result && result.reason === 'topped-out' && result.winnerId !== opponent.id;
+    return { board: opponent.board, stats: opponent.stats, finished: opponent.finished || toppedOut };
+  });
+  /** Próximas piezas del rival. */
+  readonly opponentNextPieces = computed<PieceType[]>(() => this.opponent()?.board?.next ?? []);
   readonly showBoard = computed(() => {
     const phase = this.phase();
     return phase === 'countdown' || phase === 'playing' || phase === 'finished';
@@ -110,9 +131,12 @@ export class VersusStore {
   });
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  // volatile: si no hay conexión se descarta; al reconectar se reenvía el último.
+  // volatile: si no hay conexión se descartan; al reconectar se reenvía lo último.
   private readonly statsSender = new SendThrottle<PlayerStats>(STATS_THROTTLE_MS, (stats) => {
     if (this.phase() !== 'finished') this.realtime.send('game:update', stats);
+  });
+  private readonly boardSender = new SendThrottle<BoardSnapshot>(BOARD_THROTTLE_MS, (board) => {
+    if (this.phase() !== 'finished') this.realtime.send('game:board', board);
   });
 
   constructor() {
@@ -179,6 +203,12 @@ export class VersusStore {
     this.statsSender.push(stats);
   }
 
+  /** El tablero local cambió: se envía al rival para que lo vea. */
+  reportBoard(board: BoardSnapshot): void {
+    this.lastBoard = board;
+    this.boardSender.push(board);
+  }
+
   reportNextPieces(pieces: PieceType[]): void {
     this.nextPiecesState.set(pieces);
   }
@@ -188,6 +218,8 @@ export class VersusStore {
     this.myStatsState.set(stats);
     this.activity.setLatestStats(stats);
     this.patchPlayer('you', { finished: true, stats });
+    // El último tablero sale antes del fin, para que el rival vea cómo quedó.
+    this.boardSender.flush();
     this.statsSender.cancel();
     this.realtime.send('game:over', stats, { buffered: true });
   }
@@ -230,6 +262,11 @@ export class VersusStore {
       .on('opponent:update')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((stats) => this.patchPlayer('opponent', { stats }));
+
+    this.realtime
+      .on('opponent:board')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((board) => this.patchPlayer('opponent', { board }));
 
     this.realtime
       .on('match:end')
@@ -285,6 +322,7 @@ export class VersusStore {
       if (res.match.phase === 'playing' && !res.match.you.finished) {
         const local = this.myStatsState();
         if (local.score > res.match.you.stats.score) this.realtime.send('game:update', local);
+        if (this.lastBoard) this.realtime.send('game:board', this.lastBoard);
       }
       return;
     }
@@ -307,6 +345,8 @@ export class VersusStore {
       // Partida nueva o recarga de la página: el tablero arranca con el puntaje del servidor.
       this.myStatsState.set(snapshot.you.stats);
       this.resumeStatsState.set(snapshot.phase === 'playing' ? snapshot.you.stats : null);
+      this.resumeBoardState.set(snapshot.phase === 'playing' ? snapshot.you.board : null);
+      this.lastBoard = null;
     } else if (this.myStatsState().score >= snapshot.you.stats.score) {
       // El puntaje local es más reciente que el del servidor.
       snapshot = { ...snapshot, you: { ...snapshot.you, stats: this.myStatsState() } };
@@ -369,7 +409,10 @@ export class VersusStore {
     this.stopCountdown();
     this.matchState.set(null);
     this.resumeStatsState.set(null);
+    this.resumeBoardState.set(null);
+    this.lastBoard = null;
     this.statsSender.cancel();
+    this.boardSender.cancel();
     this.myStatsState.set({ score: 0, level: 0, lines: 0 });
     this.activity.setLatestStats(this.myStatsState());
     this.nextPiecesState.set([]);
@@ -400,6 +443,7 @@ export class VersusStore {
   private onLeaveView(): void {
     this.stopCountdown();
     this.statsSender.cancel();
+    this.boardSender.cancel();
     if (!this.realtime.isConnected()) return;
     const stage = this.activity.stage();
     if (stage === 'queue') {
