@@ -11,6 +11,14 @@ export interface PlayerStats {
   elo?: number;
 }
 
+import type { PowerId } from './user.types';
+
+/** Resultado del dado de poderes: la cara (1 a 6) y el poder que activó. */
+export interface DiceRoll {
+  face: number;
+  powerId: PowerId;
+}
+
 /** Tipos de pieza de Tetris. */
 export type PieceLetter = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
 
@@ -53,6 +61,10 @@ export interface MatchPlayer {
   stats: PlayerStats;
   /** Último tablero que reportó el jugador (null si aún no envía ninguno). */
   board: BoardSnapshot | null;
+  /** Score del jugador cuando se reinició su contador para el dado (0 al empezar). */
+  powerBase: number;
+  /** Último dado que lanzó (null si aún no lanza ninguno). */
+  lastRoll: DiceRoll | null;
 }
 
 export interface MatchResult {
@@ -90,6 +102,11 @@ export type SyncResponse =
 /** Respuesta genérica (acknowledgement) de las acciones del cliente. */
 export type AckResponse = { ok: true } | { ok: false; error: string };
 
+/** Respuesta de `power:roll`. */
+export type PowerRollResponse =
+  | { ok: true; roll: DiceRoll; powerBase: number }
+  | { ok: false; error: string };
+
 export type MatchLeaveResponse =
   | {
       ok: true;
@@ -113,6 +130,8 @@ export interface ClientToServerEvents {
   'game:over': (stats: PlayerStats) => void;
   /** Enviar el tablero actual (se envía cuando cambia, máximo 10 veces por segundo). */
   'game:board': (board: BoardSnapshot) => void;
+  /** Lanzar el dado de poderes; el poder se ejecuta de inmediato contra el rival. */
+  'power:roll': (ack: (res: PowerRollResponse) => void) => void;
   /** Abandonar la partida (cuenta como derrota). */
   'match:leave': (ack: (res: MatchLeaveResponse) => void) => void;
   /** Pedir el estado actual; se usa al entrar a la vista y al reconectar. */
@@ -139,6 +158,8 @@ export interface ServerToClientEvents {
   'opponent:board': (board: BoardSnapshot) => void;
   /** Se guardaron el elo, la liga y las estadísticas del jugador tras una partida. */
   'player:updated': () => void;
+  /** El rival lanzó el dado: su poder se aplica a tu tablero. */
+  'opponent:power': (payload: { roll: DiceRoll; powerBase: number }) => void;
   /** La partida terminó. */
   'match:end': (payload: { result: MatchResult; you: PlayerStats; opponent: PlayerStats }) => void;
 }

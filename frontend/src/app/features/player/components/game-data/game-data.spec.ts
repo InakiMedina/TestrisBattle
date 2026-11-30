@@ -41,8 +41,8 @@ describe('GameData', () => {
     expect(root.textContent).toContain('4000');
   });
 
-  it('disables the roll button until 1000 unspent points are available', () => {
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 999 });
+  it('disables the roll button until 1500 unspent points are available', () => {
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1499 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -50,13 +50,13 @@ describe('GameData', () => {
     expect(button?.disabled).toBe(true);
     expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1');
 
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1000 });
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1500 });
     fixture.detectChanges();
     expect(button?.disabled).toBe(false);
   });
 
   it('resets power points on roll without changing the game score', () => {
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1250 });
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1750 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -65,8 +65,8 @@ describe('GameData', () => {
     button?.click();
     fixture.detectChanges();
 
-    expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1000');
-    expect(root.querySelector('.score-value')?.textContent?.trim()).toBe('1250');
+    expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1500');
+    expect(root.querySelector('.score-value')?.textContent?.trim()).toBe('1750');
     expect(button?.disabled).toBe(true);
     expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
   });

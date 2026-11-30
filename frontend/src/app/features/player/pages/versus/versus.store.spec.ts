@@ -30,6 +30,8 @@ const player = (id: string, patch: Partial<MatchPlayer> = {}): MatchPlayer => ({
   finished: false,
   stats: { score: 0, level: 0, lines: 0 },
   board: null,
+  powerBase: 0,
+  lastRoll: null,
   ...patch,
 });
 
