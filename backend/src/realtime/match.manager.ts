@@ -20,6 +20,7 @@ import {
   type EloScore,
 } from '../services/elo-calculator';
 import { recordFinishedMatch } from '../services/matchRecorder.service';
+import { getPlayerRating } from '../services/playerRating.service';
 import { sanitizeBoard } from './board.sanitizer';
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -87,7 +88,7 @@ export class MatchManager {
     void socket.join(userRoom(user.id));
     this.onConnected(user.id);
 
-    socket.on('queue:join', (ack) => this.safeAck(ack, () => this.joinQueue(socket)));
+    socket.on('queue:join', (ack) => void this.safeAckAsync(ack, () => this.joinQueue(socket)));
     socket.on('queue:leave', (ack) => this.safeAck(ack, () => this.leaveQueue(user.id)));
     socket.on('match:ready', (ack) => this.safeAck(ack, () => this.setReady(user.id)));
     socket.on('match:leave', (ack) => this.safeAck(ack, () => this.leaveMatch(user.id)));
@@ -155,18 +156,32 @@ export class MatchManager {
   // Cola y emparejamiento
   // -------------------------------------------------------------------------
 
-  private joinQueue(socket: IoSocket): AckResponse {
-    const user = socket.data.user;
+  private async joinQueue(socket: IoSocket): Promise<AckResponse> {
+    const userId = socket.data.user.id;
     if (socket.data.role !== 'usuario') {
       return { ok: false, error: 'Solo los jugadores pueden buscar partida.' };
     }
-    if (this.activeMatchOf(user.id)) {
+    if (this.activeMatchOf(userId)) {
       return { ok: false, error: 'Ya estás en una partida.' };
     }
-    this.forgetFinishedMatch(user.id);
 
-    if (!this.queue.includes(user.id)) this.queue.push(user.id);
-    this.queuedUsers.set(user.id, user);
+    // El elo y el mejor puntaje cambian al terminar cada partida: se leen de la
+    // base de datos en lugar de usar los que tenía el socket al conectarse.
+    // Si la consulta falla, se usan los del socket.
+    const rating = await getPlayerRating(userId);
+    if (rating) socket.data.user = { ...socket.data.user, ...rating };
+
+    // Mientras se leía la base de datos pudo desconectarse o entrar a una partida.
+    if (!this.isOnline(userId)) {
+      return { ok: false, error: 'Se perdió la conexión. Intenta de nuevo.' };
+    }
+    if (this.activeMatchOf(userId)) {
+      return { ok: false, error: 'Ya estás en una partida.' };
+    }
+    this.forgetFinishedMatch(userId);
+
+    if (!this.queue.includes(userId)) this.queue.push(userId);
+    this.queuedUsers.set(userId, socket.data.user);
     this.tryPair();
     return { ok: true };
   }
@@ -403,6 +418,9 @@ export class MatchManager {
         { id: a.id, stats: { ...a.stats }, elo: eloA },
         { id: b.id, stats: { ...b.stats }, elo: eloB },
       ],
+    }).then((saved) => {
+      // Ya guardado: cada jugador puede volver a pedir su perfil actualizado.
+      for (const playerId of saved) this.io.to(userRoom(playerId)).emit('player:updated');
     });
   }
 
@@ -427,16 +445,17 @@ export class MatchManager {
       DEFAULT_ELO_K_FACTOR,
     );
 
+    // El elo nunca baja de 0; el cambio se conserva tal como lo dio la fórmula.
     return {
       [playerA.id]: {
         before: playerA.elo,
         change: changes.playerA,
-        after: playerA.elo + changes.playerA,
+        after: Math.max(0, playerA.elo + changes.playerA),
       },
       [playerB.id]: {
         before: playerB.elo,
         change: changes.playerB,
-        after: playerB.elo + changes.playerB,
+        after: Math.max(0, playerB.elo + changes.playerB),
       },
     };
   }
@@ -495,6 +514,17 @@ export class MatchManager {
   private clearTimers(match: Match): void {
     for (const timer of match.timers) clearTimeout(timer);
     match.timers.clear();
+  }
+
+  private async safeAckAsync(ack: unknown, action: () => Promise<AckResponse>): Promise<void> {
+    let response: AckResponse;
+    try {
+      response = await action();
+    } catch (error) {
+      console.error('[realtime] Error al procesar un evento:', error);
+      response = { ok: false, error: 'Error interno del servidor.' };
+    }
+    if (typeof ack === 'function') ack(response);
   }
 
   private safeAck(ack: unknown, action: () => AckResponse): void {

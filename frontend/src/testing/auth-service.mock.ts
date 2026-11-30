@@ -1,4 +1,5 @@
 import { computed, signal } from '@angular/core';
+import { of } from 'rxjs';
 import type { IAuthUser } from '../app/core/auth/auth.models';
 
 // Usuario de prueba para las specs que dependen de la sesión.
@@ -33,6 +34,7 @@ export function createAuthServiceMock(user: IAuthUser | null = createTestUser())
     isAuthenticated: computed(() => state() !== null),
     token: () => 'test-token',
     updateCurrentUser: (next: IAuthUser) => state.set(next),
+    refreshCurrentUser: () => of(undefined),
     setUser: (next: IAuthUser | null) => state.set(next),
   };
 }

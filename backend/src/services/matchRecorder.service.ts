@@ -2,11 +2,12 @@ import type { IGameRecord } from '@shared/types/history.types';
 import type { EloRatingChange, MatchEndReason, PlayerStats } from '@shared/types/realtime.types';
 import { addGameToHistory } from '../models/history.model';
 import { User } from '../models/user.model';
+import { getLeagueNameByElo } from './league';
 
 // Guarda en MongoDB el resultado de una partida 1 vs 1 terminada:
 // - un registro en el historial de cada jugador (desde su punto de vista), y
-// - sus estadísticas acumuladas (partidas jugadas, líneas y mejor puntaje).
-// No modifica el elo ni la liga del usuario.
+// - en el usuario: su elo y liga nuevos, y sus estadísticas acumuladas
+//   (partidas jugadas, líneas y mejor puntaje).
 
 export interface FinishedMatchPlayer {
   id: string;
@@ -58,6 +59,7 @@ async function savePlayer(
   await User.updateOne(
     { _id: player.id },
     {
+      $set: { elo: player.elo.after, league: getLeagueNameByElo(player.elo.after) },
       $inc: { 'stats.games_played': 1, 'stats.lines_destroyed': player.stats.lines },
       $max: { 'stats.highest_score_rank': player.stats.score },
     },
@@ -65,14 +67,19 @@ async function savePlayer(
 }
 
 // Nunca lanza: si algo falla, la partida ya terminó para los jugadores y el
-// error solo se registra en el log.
-export async function recordFinishedMatch(match: FinishedMatch): Promise<void> {
+// error solo se registra en el log. Devuelve los ids de los jugadores que se
+// guardaron correctamente.
+export async function recordFinishedMatch(match: FinishedMatch): Promise<string[]> {
   const [a, b] = match.players;
   const results = await Promise.allSettled([savePlayer(match, a, b), savePlayer(match, b, a)]);
+  const saved: string[] = [];
   results.forEach((result, index) => {
+    const playerId = match.players[index]?.id;
     if (result.status === 'rejected') {
-      const playerId = match.players[index]?.id;
       console.error(`[partidas] No se pudo guardar la partida del jugador ${playerId}:`, result.reason);
+    } else if (playerId) {
+      saved.push(playerId);
     }
   });
+  return saved;
 }

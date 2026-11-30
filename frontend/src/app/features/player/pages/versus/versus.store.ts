@@ -292,6 +292,15 @@ export class VersusStore {
         this.activity.setStage('free');
       });
 
+    // El servidor guardó el elo y las estadísticas de la partida: se actualiza el
+    // usuario en sesión para que perfil y práctica muestren los valores nuevos.
+    this.realtime
+      .on('player:updated')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.auth.refreshCurrentUser().subscribe({ error: () => undefined });
+      });
+
     this.realtime
       .on('match:cancelled')
       .pipe(takeUntilDestroyed(this.destroyRef))
