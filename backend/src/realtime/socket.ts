@@ -39,7 +39,8 @@ export function setupRealtime(httpServer: HttpServer) {
       socket.data.user = {
         id: user.id,
         username: user.username,
-        high: user.stats.highest_score_rank,
+        elo: user.elo,
+        highScore: user.stats.highest_score_rank,
       };
       socket.data.role = user.role;
       next();

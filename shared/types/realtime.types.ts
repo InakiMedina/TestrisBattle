@@ -8,6 +8,7 @@ export interface PlayerStats {
   score: number;
   level: number;
   lines: number;
+  elo?: number;
 }
 
 /** Fase de la partida. */
@@ -27,8 +28,9 @@ export type MatchEndReason =
 export interface MatchPlayer {
   id: string;
   username: string;
+  elo: number;
   /** Mejor puntaje en partidas clasificatorias (stats.highest_score_rank). */
-  high: number;
+  highScore: number;
   connected: boolean;
   ready: boolean;
   finished: boolean;
@@ -39,6 +41,13 @@ export interface MatchResult {
   /** null si no hay ganador (empate). */
   winnerId: string | null;
   reason: MatchEndReason;
+  eloChanges: Record<string, EloRatingChange>;
+}
+
+export interface EloRatingChange {
+  before: number;
+  change: number;
+  after: number;
 }
 
 /** Fotografía completa de la partida vista por un jugador. */
@@ -63,6 +72,13 @@ export type SyncResponse =
 /** Respuesta genérica (acknowledgement) de las acciones del cliente. */
 export type AckResponse = { ok: true } | { ok: false; error: string };
 
+export type MatchLeaveResponse =
+  | {
+      ok: true;
+      outcome: 'pre-start-cancelled' | 'forfeit' | 'already-finished' | 'not-in-match';
+    }
+  | { ok: false; error: string };
+
 // ---------------------------------------------------------------------------
 // Eventos que ENVÍA el cliente y RECIBE el servidor
 // ---------------------------------------------------------------------------
@@ -78,7 +94,7 @@ export interface ClientToServerEvents {
   /** Avisar que el tablero se llenó (el jugador pierde). */
   'game:over': (stats: PlayerStats) => void;
   /** Abandonar la partida (cuenta como derrota). */
-  'match:leave': (ack: (res: AckResponse) => void) => void;
+  'match:leave': (ack: (res: MatchLeaveResponse) => void) => void;
   /** Pedir el estado actual; se usa al entrar a la vista y al reconectar. */
   'match:sync': (ack: (res: SyncResponse) => void) => void;
 }
@@ -95,6 +111,8 @@ export interface ServerToClientEvents {
   'opponent:connection': (payload: { connected: boolean }) => void;
   /** Ambos están listos: la partida inicia en `startsAt`. */
   'match:start': (payload: { startsAt: number; serverTime: number }) => void;
+  /** Un jugador salió antes de jugar; el rival vuelve a la cola. */
+  'match:cancelled': (payload: { leftPlayer: string; requeued: boolean }) => void;
   /** El rival actualizó su puntaje. */
   'opponent:update': (stats: PlayerStats) => void;
   /** La partida terminó. */
@@ -103,6 +121,6 @@ export interface ServerToClientEvents {
 
 /** Datos que el servidor guarda en cada socket autenticado. */
 export interface SocketData {
-  user: { id: string; username: string; high: number };
+  user: { id: string; username: string; elo: number; highScore: number };
   role: 'admin' | 'usuario';
 }

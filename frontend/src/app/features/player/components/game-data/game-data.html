@@ -1,25 +1,29 @@
 <section class="score-panel">
-  <h3>Score</h3>
-  <div class="score-value">{{ stats().score }}</div>
+  <h3>{{ displayStats().username || '—' }}</h3>
 
   <div class="score-stat">
-    <span>Level:</span>
-    <strong>{{ stats().level }}</strong>
+    <span>Score:</span>
+    <strong class="score-value">{{ displayStats().score }}</strong>
+  </div>
+
+  <div class="score-stat">
+    <span>Elo:</span>
+    <strong>{{ displayStats().elo }}</strong>
   </div>
 
   <div class="score-stat">
     <span>Lines:</span>
-    <strong>{{ stats().lines }}</strong>
+    <strong>{{ displayStats().lines }}</strong>
   </div>
 
   <div class="score-stat">
-    <span>High:</span>
-    <strong>{{ high() }}</strong>
+    <span>High score:</span>
+    <strong>{{ displayStats().highScore }}</strong>
   </div>
 
   <div class="next-power-label">Points for next power:</div>
   <div class="next-power-value">
-    {{ pointsToNextPower() ?? puntosSiguientePoder() }}
+    {{ displayStats().pointsToNextPower }}
   </div>
 
   @if (mode() !== 'practice') {

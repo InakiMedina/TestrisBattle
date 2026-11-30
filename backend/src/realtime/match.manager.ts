@@ -3,7 +3,9 @@ import type { Server, Socket } from 'socket.io';
 import type {
   AckResponse,
   ClientToServerEvents,
+  EloRatingChange,
   MatchPhase,
+  MatchLeaveResponse,
   MatchPlayer,
   MatchResult,
   MatchSnapshot,
@@ -12,6 +14,11 @@ import type {
   SocketData,
   SyncResponse,
 } from '@shared/types/realtime.types';
+import {
+  calculateEloChange,
+  DEFAULT_ELO_K_FACTOR,
+  type EloScore,
+} from '../services/elo-calculator';
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -34,7 +41,7 @@ interface Match {
   timers: Set<ReturnType<typeof setTimeout>>;
 }
 
-const emptyStats = (): PlayerStats => ({ score: 0, level: 0, lines: 0 });
+const emptyStats = (elo: number): PlayerStats => ({ score: 0, level: 0, lines: 0, elo });
 
 /** Room de Socket.IO con todas las pestañas/conexiones de un mismo usuario. */
 const userRoom = (userId: string) => `user:${userId}`;
@@ -189,11 +196,12 @@ export class MatchManager {
     const toPlayer = (u: SocketData['user']): MatchPlayer => ({
       id: u.id,
       username: u.username,
-      high: u.high,
+      elo: u.elo,
+      highScore: u.highScore,
       connected: this.isOnline(u.id),
       ready: false,
       finished: false,
-      stats: emptyStats(),
+      stats: emptyStats(u.elo),
     });
 
     const match: Match = {
@@ -249,8 +257,8 @@ export class MatchManager {
 
     const { me, opponent } = this.sides(match, userId);
     if (me.finished) return;
-    me.stats = stats;
-    this.io.to(userRoom(opponent.id)).emit('opponent:update', stats);
+    me.stats = { ...stats, elo: me.elo };
+    this.io.to(userRoom(opponent.id)).emit('opponent:update', me.stats);
   }
 
   private gameOver(userId: string, input: unknown): void {
@@ -258,31 +266,73 @@ export class MatchManager {
     if (!match || !this.acceptsGameEvents(match)) return;
     const { me, opponent } = this.sides(match, userId);
     const stats = sanitizeStats(input);
-    if (stats) me.stats = stats;
+    if (stats) me.stats = { ...stats, elo: me.elo };
     me.finished = true;
     this.endMatch(match, opponent.id, 'topped-out');
   }
 
-  private leaveMatch(userId: string): AckResponse {
+  private leaveMatch(userId: string): MatchLeaveResponse {
     const match = this.matchOf(userId);
-    if (!match) return { ok: true };
+    if (!match) {
+      this.removeFromQueue(userId);
+      return { ok: true, outcome: 'not-in-match' };
+    }
     if (match.phase === 'finished') {
       this.forgetFinishedMatch(userId);
-      return { ok: true };
+      return { ok: true, outcome: 'already-finished' };
     }
+    if (match.phase === 'waiting' || match.phase === 'countdown') {
+      this.cancelBeforePlaying(match, userId);
+      return { ok: true, outcome: 'pre-start-cancelled' };
+    }
+
     const { opponent } = this.sides(match, userId);
-    // Abandonar antes de iniciar cancela la partida sin ganador.
-    const winner = match.phase === 'waiting' ? null : opponent.id;
-    this.endMatch(match, winner, 'forfeit');
+    this.endMatch(match, opponent.id, 'forfeit');
     this.forgetFinishedMatch(userId);
-    return { ok: true };
+    return { ok: true, outcome: 'forfeit' };
+  }
+
+  private cancelBeforePlaying(match: Match, userId: string): void {
+    const { me, opponent } = this.sides(match, userId);
+    this.clearTimers(match);
+    this.matches.delete(match.id);
+
+    for (const player of match.players) {
+      if (this.matchByUser.get(player.id) === match.id) this.matchByUser.delete(player.id);
+      const grace = this.graceTimers.get(player.id);
+      if (grace) {
+        clearTimeout(grace);
+        this.graceTimers.delete(player.id);
+      }
+    }
+
+    this.io.to(userRoom(me.id)).emit('match:cancelled', {
+      leftPlayer: me.username,
+      requeued: false,
+    });
+
+    if (!this.isOnline(opponent.id)) return;
+    if (!this.queue.includes(opponent.id)) {
+      this.queue.push(opponent.id);
+      this.queuedUsers.set(opponent.id, {
+        id: opponent.id,
+        username: opponent.username,
+        elo: opponent.elo,
+        highScore: opponent.highScore,
+      });
+    }
+    this.io.to(userRoom(opponent.id)).emit('match:cancelled', {
+      leftPlayer: me.username,
+      requeued: true,
+    });
+    this.tryPair();
   }
 
   private endMatch(match: Match, winnerId: string | null, reason: MatchResult['reason']): void {
     if (match.phase === 'finished') return;
     this.clearTimers(match);
     match.phase = 'finished';
-    match.result = { winnerId, reason };
+    match.result = { winnerId, reason, eloChanges: this.calculateEloChanges(match, winnerId) };
 
     for (const player of match.players) {
       const { me, opponent } = this.sides(match, player.id);
@@ -313,6 +363,34 @@ export class MatchManager {
     if (match) return { status: 'in-match', match: this.snapshot(match, userId) };
     if (this.queue.includes(userId)) return { status: 'queued' };
     return { status: 'idle' };
+  }
+
+  private calculateEloChanges(
+    match: Match,
+    winnerId: string | null,
+  ): Record<string, EloRatingChange> {
+    const [playerA, playerB] = match.players;
+    const actualScoreA: EloScore =
+      winnerId === playerA.id ? 1 : winnerId === playerB.id ? 0 : 0.5;
+    const changes = calculateEloChange(
+      { ...playerA.stats, elo: playerA.elo },
+      { ...playerB.stats, elo: playerB.elo },
+      actualScoreA,
+      DEFAULT_ELO_K_FACTOR,
+    );
+
+    return {
+      [playerA.id]: {
+        before: playerA.elo,
+        change: changes.playerA,
+        after: playerA.elo + changes.playerA,
+      },
+      [playerB.id]: {
+        before: playerB.elo,
+        change: changes.playerB,
+        after: playerB.elo + changes.playerB,
+      },
+    };
   }
 
   // -------------------------------------------------------------------------

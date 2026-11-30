@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameData } from './game-data';
+import { EMPTY_GAME_DATA_STATS } from './game-data.model';
 
 describe('GameData', () => {
   let fixture: ComponentFixture<GameData>;
@@ -16,8 +17,32 @@ describe('GameData', () => {
     fixture.destroy();
   });
 
+  it('uses zeroed defaults with the default elo and power threshold', () => {
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('h3')?.textContent?.trim()).toBe('—');
+    expect(root.querySelector('.score-value')?.textContent?.trim()).toBe('0');
+    expect(root.textContent).toContain('1000');
+  });
+
+  it('shows the provided username, elo, and high score', () => {
+    fixture.componentRef.setInput('stats', {
+      ...EMPTY_GAME_DATA_STATS,
+      username: 'Player One',
+      elo: 1250,
+      highScore: 4000,
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('h3')?.textContent?.trim()).toBe('Player One');
+    expect(root.textContent).toContain('1250');
+    expect(root.textContent).toContain('4000');
+  });
+
   it('disables the roll button until 1000 unspent points are available', () => {
-    fixture.componentRef.setInput('stats', { score: 999, level: 0, lines: 0 });
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 999 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
@@ -25,13 +50,13 @@ describe('GameData', () => {
     expect(button?.disabled).toBe(true);
     expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1');
 
-    fixture.componentRef.setInput('stats', { score: 1000, level: 0, lines: 0 });
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1000 });
     fixture.detectChanges();
     expect(button?.disabled).toBe(false);
   });
 
   it('resets power points on roll without changing the game score', () => {
-    fixture.componentRef.setInput('stats', { score: 1250, level: 0, lines: 0 });
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1250 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;

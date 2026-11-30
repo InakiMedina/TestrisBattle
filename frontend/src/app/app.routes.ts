@@ -10,6 +10,7 @@ import { MainLayout } from './shared/layouts/main-layout/main-layout';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
 import { roleGuard } from './core/auth/role.guard';
+import { matchActivityGuard } from './core/realtime/match-activity.guard';
 
 export const routes: Routes = [
 	{
@@ -48,6 +49,7 @@ export const routes: Routes = [
 				// Carga diferida: Phaser solo se descarga al entrar a esta vista.
 				loadComponent: () =>
 					import('./features/player/pages/versus/versus').then((m) => m.Versus),
+				canDeactivate: [matchActivityGuard],
 				canActivate: [roleGuard],
 				data: { roles: ['usuario'] },
 			},

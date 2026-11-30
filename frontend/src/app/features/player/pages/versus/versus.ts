@@ -6,12 +6,6 @@ import { GameData } from '../../components/game-data/game-data';
 import { NextPieces } from '../../components/next-pieces/next-pieces';
 import { VersusStore } from './versus.store';
 
-const REASON_LABELS = {
-  'topped-out': 'tablero lleno',
-  forfeit: 'abandono',
-  disconnected: 'desconexión',
-} as const;
-
 @Component({
   selector: 'app-versus',
   standalone: true,
@@ -24,6 +18,5 @@ const REASON_LABELS = {
 export class Versus {
   protected readonly store = inject(VersusStore);
   protected readonly offlineMessage = OFFLINE_MESSAGE;
-  protected readonly reasonLabels = REASON_LABELS;
   protected readonly powers = ALL_POWERS;
 }
