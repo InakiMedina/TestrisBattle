@@ -220,3 +220,49 @@
     height: 38px;
   }
 }
+
+/* Pantallas bajas (hasta 820 px de alto) o angostas: el panel mide lo mismo que el tablero y debe caber todo */
+@media (max-height: 820px), (max-width: 900px) {
+  .dice {
+    width: 36px;
+    height: 36px;
+    margin: 4px auto;
+  }
+
+  .pip {
+    width: 6px;
+    height: 6px;
+  }
+
+  .dice-button {
+    width: 90%;
+    min-width: 0;
+    margin: 3px auto 6px;
+    padding: 4px 3px;
+    font-size: 9px;
+  }
+
+  .random-power {
+    width: 46px;
+    min-height: 46px;
+    padding: 3px;
+  }
+
+  .random-power img {
+    max-width: 40px;
+    height: 40px;
+  }
+
+  .unknown-power {
+    font-size: 22px;
+  }
+}
+
+/* Móviles: el botón del dado es muy angosto, el texto puede ocupar dos líneas */
+@media (max-width: 620px) {
+  .dice-button {
+    padding: 3px 1px;
+    font-size: 7px;
+    white-space: normal;
+  }
+}
