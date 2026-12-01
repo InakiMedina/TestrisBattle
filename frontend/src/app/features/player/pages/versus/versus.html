@@ -125,6 +125,15 @@
         </div>
       }
 
+      <!-- Acciones que dependen de la conexión -->
+      @if (!store.isConnected()) {
+        <p class="offline-message" role="alert">{{ offlineMessage }}</p>
+      }
+
+    </div>
+
+    <!-- Debajo del tablero, fuera del borde -->
+    <div class="board-actions">
       @if (store.view() === 'match' && store.phase() !== 'finished') {
         <button
           class="leave-button"
@@ -135,12 +144,6 @@
           Abandonar
         </button>
       }
-
-      <!-- Acciones que dependen de la conexión -->
-      @if (!store.isConnected()) {
-        <p class="offline-message" role="alert">{{ offlineMessage }}</p>
-      }
-
     </div>
 
   </section>
@@ -199,6 +202,7 @@
         </div>
       }
     </div>
+    <div class="board-actions" aria-hidden="true"></div>
   </section>
 
   <!-- Panel del rival -->
