@@ -7,19 +7,42 @@
 }
 
 .versus-container {
+  /*
+   * El tablero mide y se alinea igual que el recuadro del menú lateral: empieza en
+   * --nav-menu-top y termina a --nav-menu-bottom del borde inferior (styles.scss).
+   * Su ancho es la mitad del alto (10 × 20 celdas); si no cabe a lo ancho, se acorta.
+   */
+  /* Relleno + borde del contenedor del tablero (por lado). */
+  --board-frame: 9px;
+  --panel-width: clamp(118px, 11vw, 190px);
+  --gap: clamp(8px, 1.25vw, 20px);
+  --pad-x: clamp(10px, 1.5vw, 22px);
+  /* Ancho de la barra de navegación lateral (navbar.scss). */
+  --nav-width: 185px;
+  --board-height-by-height: calc(
+    100dvh - var(--nav-menu-top) - var(--nav-menu-bottom) - 2 * var(--board-frame)
+  );
+  --board-height-by-width: calc(
+    100vw - var(--nav-width) - 2 * var(--pad-x) - 2 * var(--panel-width) - 3 * var(--gap) -
+      4 * var(--board-frame)
+  );
+  --board-height: max(120px, min(var(--board-height-by-height), var(--board-height-by-width)));
+  --board-width: calc(var(--board-height) / 2);
+
   display: grid;
-  margin-top: 43px;
   grid-template-columns:
-    minmax(118px, 0.48fr)
-    minmax(0, 1.65fr)
-    minmax(0, 1.65fr)
-    minmax(118px, 0.48fr);
-  align-items: center;
-  gap: clamp(8px, 1.25vw, 20px);
+    var(--panel-width)
+    minmax(0, calc(var(--board-width) + 2 * var(--board-frame)))
+    minmax(0, calc(var(--board-width) + 2 * var(--board-frame)))
+    var(--panel-width);
+  justify-content: center;
+  align-content: start;
+  align-items: start;
+  gap: var(--gap);
   width: 100%;
-  height: 100dvh;
-  min-height: 0;
-  padding: 10px clamp(10px, 1.5vw, 22px);
+  /* Mínimo el alto visible; si el contenido no cabe (por ejemplo con zoom alto), crece y se desplaza. */
+  min-height: 100dvh;
+  padding: var(--nav-menu-top) var(--pad-x) var(--nav-menu-bottom);
   box-sizing: border-box;
   color: #fff;
   font-family: Arial, Helvetica, sans-serif;
@@ -31,16 +54,26 @@
   justify-content: stretch;
   gap: 12px;
   min-width: 0;
-  height: 85vh;
-  max-height: 710px;
+  /* Miden lo mismo que el tablero, pero crecen si su contenido no cabe (pantallas bajas). */
+  min-height: calc(var(--board-height) + 2 * var(--board-frame));
+}
+
+/* El panel de datos mide lo que su contenido; las próximas piezas ocupan el resto. */
+.player-side app-game-data {
+  flex: 0 0 auto;
+}
+
+.player-side app-next-pieces {
+  flex: 1 0 auto;
 }
 
 /* Tableros */
 .board-column {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
   min-width: 0;
@@ -54,16 +87,17 @@
   text-align: center;
 }
 
+/* El contenedor tiene la misma proporción que el tablero (1:2): no sobra espacio. */
 .game-board {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 95%;
-  height: 85vh;
-  max-height: 670px;
+  box-sizing: content-box;
+  width: var(--board-width);
+  aspect-ratio: 1 / 2;
   min-height: 0;
   padding: 5px;
-  box-sizing: border-box;
   overflow: hidden;
   background: rgba(10, 9, 25, 0.48);
   border: 4px solid #fff;
@@ -77,24 +111,27 @@
   object-fit: contain;
 }
 
+/* Debajo del tablero (botón Abandonar), en el espacio que queda bajo el menú lateral.
+   No ocupa lugar en la fila: así el tablero termina exactamente donde termina el menú. */
+.board-actions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+
 /* Tablets */
 @media (max-width: 900px) {
   .versus-container {
-    grid-template-columns:
-      minmax(76px, 0.65fr)
-      minmax(0, 1fr)
-      minmax(0, 1fr)
-      minmax(76px, 0.65fr);
-    gap: 7px;
-    padding: 10px 7px;
-  }
-
-  .player-side {
-    height: 65vh;
+    --board-frame: 8px;
+    --panel-width: clamp(76px, 13vw, 118px);
+    --gap: 7px;
+    --pad-x: 7px;
   }
 
   .game-board {
-    height: 62vh;
     border-width: 3px;
   }
 }
@@ -102,21 +139,24 @@
 /* Móviles */
 @media (max-width: 620px) {
   .versus-container {
-    grid-template-columns: 74px minmax(0, 1fr) minmax(0, 1fr) 72px;
-    gap: 5px;
-    align-items: center;
-    min-height: 100%;
-    padding: 8px 5px;
+    --panel-width: 72px;
+    --gap: 5px;
+    --pad-x: 5px;
   }
 
   .player-side {
     gap: 7px;
-    height: 60vh;
   }
 
   .game-board {
-    height: 58vh;
     border-radius: 9px;
+  }
+}
+
+/* La barra de navegación se angosta en pantallas de 600 px o menos. */
+@media (max-width: 600px) {
+  .versus-container {
+    --nav-width: 150px;
   }
 }
 
@@ -318,10 +358,6 @@
 }
 
 .leave-button {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 2;
   padding: 4px 10px;
   border-color: #ff4545;
   font-size: 11px;
@@ -403,37 +439,13 @@
   font-size: 12px;
 }
 
-/* Tablero del rival durante la partida: franja con su estado y su tablero debajo */
+/* Tablero del rival durante la partida */
 
-.game-board--spectating {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 6px;
-}
-
-.rival-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 10px;
-  width: 100%;
-  flex-shrink: 0;
-  padding: 4px 6px;
-  box-sizing: border-box;
-  text-align: center;
-}
-
-.rival-strip .rival-name {
-  font-size: clamp(13px, 1.2vw, 18px);
-}
-
-.rival-strip .rival-warning {
-  width: 100%;
-}
-
+/* Ocupa todo el contenedor: Phaser mide este espacio al cambiar el tamaño de la ventana
+   (si tomara el tamaño del lienzo, después de encogerse ya no volvería a crecer). */
 .rival-board {
-  flex: 1;
+  align-self: stretch;
   width: 100%;
+  height: 100%;
   min-height: 0;
 }

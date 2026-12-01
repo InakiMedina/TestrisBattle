@@ -101,3 +101,26 @@ h3 {
   }
 
 }
+
+/* Pantallas bajas (hasta 820 px de alto) o angostas: menos espacio entre los datos para que quepa el dado */
+@media (max-height: 820px), (max-width: 900px) {
+  .score-panel {
+    padding: 6px 5px;
+  }
+
+  h3 {
+    margin-bottom: 3px;
+  }
+
+  .score-stat {
+    margin-top: 2px;
+  }
+
+  .score-stat strong {
+    padding: 2px;
+  }
+
+  .next-power-label {
+    margin-top: 4px;
+  }
+}

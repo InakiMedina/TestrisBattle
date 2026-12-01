@@ -4,9 +4,9 @@ import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
 import type { PowerId } from '@shared/types/user.types';
 import {
     GAME_EVENTS,
-    HEADER_ROWS,
     REGISTRY,
     SQUARE_SIZE,
+    headerRowsFor,
     type GameMode,
     type SpectatorState,
 } from '../constants';
@@ -15,8 +15,6 @@ import { CAPTURED_KEYS, actionForKey } from '../input/key-bindings';
 import { BackgroundClock } from '../logic/background-clock';
 import { boardSnapshotKey, parseBoardCells, toBoardSnapshot } from '../logic/board-snapshot';
 import { COLS, ROWS, TetrisEngine, type Cell } from '../logic/TetrisEngine';
-
-const BOARD_TOP = HEADER_ROWS * SQUARE_SIZE;
 
 /** Paso máximo por cuadro cuando la pestaña está visible. */
 const MAX_FRAME_MS = 1000;
@@ -39,10 +37,13 @@ export class Game extends Scene
     currentPiece: RandomPiece;
     ghostPiece: RandomPiece;
     boardCells: GameObjects.Image[][] = [];
-    score: GameObjects.Text;
-    details: GameObjects.Text;
+    /** Encabezado con Score, Level y Lines (solo en práctica). */
+    score: GameObjects.Text | null = null;
+    details: GameObjects.Text | null = null;
 
     private mode: GameMode = 'practice';
+    /** Posición vertical (px) donde empieza el tablero: debajo del encabezado, si hay. */
+    private boardTop = 0;
     private running = true;
     private lastScore = -1;
     private lastNext = '';
@@ -63,6 +64,7 @@ export class Game extends Scene
         this.lastNext = '';
         this.lastBoard = '';
         this.overHandled = false;
+        this.boardTop = headerRowsFor(this.mode) * SQUARE_SIZE;
 
         const surfaceBackground = getComputedStyle(document.documentElement)
             .getPropertyValue('--app-surface-background')
@@ -75,24 +77,27 @@ export class Game extends Scene
         this.boardCells = Array.from({ length: ROWS }, (_, y) =>
             Array.from({ length: COLS }, (_, x) =>
                 createCell(this, CELL_FRAMES.I)
-                    .setPosition(x * SQUARE_SIZE, BOARD_TOP + y * SQUARE_SIZE)
+                    .setPosition(x * SQUARE_SIZE, this.boardTop + y * SQUARE_SIZE)
                     .setVisible(false)
             )
         );
 
-        this.score = this.add.text(SQUARE_SIZE * COLS / 2, 40, '', {
-            fontFamily: 'Arial',
-            fontSize: '22px',
-            color: '#ffffff',
-            align: 'center'
-        }).setOrigin(0.5);
+        // En 1 vs 1 no hay encabezado: Score y Lines se ven en el panel lateral.
+        if (this.boardTop > 0) {
+            this.score = this.add.text(SQUARE_SIZE * COLS / 2, 40, '', {
+                fontFamily: 'Arial',
+                fontSize: '22px',
+                color: '#ffffff',
+                align: 'center'
+            }).setOrigin(0.5);
 
-        this.details = this.add.text(SQUARE_SIZE * COLS / 2, 80, '', {
-            fontFamily: 'Arial',
-            fontSize: '16px',
-            color: '#e8ad00',
-            align: 'center'
-        }).setOrigin(0.5);
+            this.details = this.add.text(SQUARE_SIZE * COLS / 2, 80, '', {
+                fontFamily: 'Arial',
+                fontSize: '16px',
+                color: '#e8ad00',
+                align: 'center'
+            }).setOrigin(0.5);
+        }
 
         if (this.mode === 'spectator') {
             this.createSpectator();
@@ -122,8 +127,8 @@ export class Game extends Scene
         const initialBoard: BoardSnapshot | null = this.registry.get(REGISTRY.initialBoard) ?? null;
         this.engine = new TetrisEngine(initialStats ?? {}, parseBoardCells(initialBoard?.cells));
 
-        this.ghostPiece = new RandomPiece(this, 0.25);
-        this.currentPiece = new RandomPiece(this);
+        this.ghostPiece = new RandomPiece(this, this.boardTop, 0.25);
+        this.currentPiece = new RandomPiece(this, this.boardTop);
 
         this.setupKeyboard();
 
@@ -316,15 +321,15 @@ export class Game extends Scene
         const width = COLS * SQUARE_SIZE;
         const height = ROWS * SQUARE_SIZE;
 
-        this.add.rectangle(0, BOARD_TOP, width, height, 0x0a0919, 0.85).setOrigin(0);
+        this.add.rectangle(0, this.boardTop, width, height, 0x0a0919, 0.85).setOrigin(0);
 
         const grid = this.add.graphics();
         grid.lineStyle(1, 0xffffff, 0.06);
         for (let x = 0; x <= COLS; x++) {
-            grid.lineBetween(x * SQUARE_SIZE, BOARD_TOP, x * SQUARE_SIZE, BOARD_TOP + height);
+            grid.lineBetween(x * SQUARE_SIZE, this.boardTop, x * SQUARE_SIZE, this.boardTop + height);
         }
         for (let y = 0; y <= ROWS; y++) {
-            grid.lineBetween(0, BOARD_TOP + y * SQUARE_SIZE, width, BOARD_TOP + y * SQUARE_SIZE);
+            grid.lineBetween(0, this.boardTop + y * SQUARE_SIZE, width, this.boardTop + y * SQUARE_SIZE);
         }
     }
 
@@ -347,8 +352,8 @@ export class Game extends Scene
 
     private drawHeader (stats: PlayerStats)
     {
-        this.score.setText(`Score: ${stats.score}`);
-        this.details.setText(`Level ${stats.level}   ·   Lines ${stats.lines}`);
+        this.score?.setText(`Score: ${stats.score}`);
+        this.details?.setText(`Level ${stats.level}   ·   Lines ${stats.lines}`);
     }
 }
 

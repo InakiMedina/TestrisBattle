@@ -34,7 +34,8 @@
 }
 
 
-/* Versus ocupa el alto visible disponible; evita sumar 100vh + padding del layout. */
+/* Versus ocupa el alto visible disponible; evita sumar 100vh + padding del layout.
+   Si su contenido no cabe (por ejemplo con zoom alto), se desplaza en lugar de recortarse. */
 .container:has(app-versus) {
   height: 100dvh;
   min-height: 0;
@@ -44,6 +45,7 @@
     height: 100dvh;
     min-height: 0;
     padding: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 }
