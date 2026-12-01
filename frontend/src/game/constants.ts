@@ -1,6 +1,6 @@
 export const SQUARE_SIZE = 34;
 
-/** Filas libres arriba del tablero, donde se muestra el puntaje. */
+/** Filas libres arriba del tablero, donde se muestra el puntaje (solo en práctica). */
 export const HEADER_ROWS = 4;
 
 import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
@@ -13,6 +13,14 @@ import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
  * - 'spectator': solo dibuja el tablero del rival que llega por socket (/versus).
  */
 export type GameMode = 'practice' | 'versus' | 'spectator';
+
+/**
+ * Filas de encabezado (Score, Level y Lines) según el modo. En 1 vs 1 no hay
+ * encabezado: esos datos ya están en el panel lateral y así el tablero es más grande.
+ */
+export function headerRowsFor(mode: GameMode): number {
+  return mode === 'practice' ? HEADER_ROWS : 0;
+}
 
 /** Lo que dibuja el modo 'spectator'. */
 export interface SpectatorState {
