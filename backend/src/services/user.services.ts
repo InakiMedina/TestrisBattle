@@ -73,7 +73,7 @@ export async function getUserById(id: string): Promise<IAuthUser> {
   return toPublicUser(user);
 }
 
-// Funcion para conectar Ranking en frontend
+// Funcion para conectar Ranking en frontend: ejecuta la logica y consulta a mongoDB
 export async function getRanking() {
   // Obtener los usuarios que tienen al menos una partida 1 vs 1 registrada.
   const playerIds = await History.distinct('playerId', {

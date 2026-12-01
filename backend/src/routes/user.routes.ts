@@ -13,6 +13,7 @@ const router = Router();
 
 // validateObjectId va después de la autorización: sin permiso responde 403 antes que 400.
 router.get('/', requireRole('admin'), controller.getUsers);
+router.get('/ranking', controller.getRanking); // define la url y el metodo http 
 router.get('/:id', requireSelfOrAdmin, validateObjectId, controller.getUserById);
 router.patch('/:id', requireSelfOrAdmin, validateObjectId, validateUpdateUser, controller.updateUser);
 router.patch('/:id/password', requireSelf, validateObjectId, validateChangePassword, controller.changePassword);
