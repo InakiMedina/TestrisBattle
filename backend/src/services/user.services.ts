@@ -73,6 +73,35 @@ export async function getUserById(id: string): Promise<IAuthUser> {
   return toPublicUser(user);
 }
 
+// Funcion para conectar Ranking en frontend
+export async function getRanking() {
+  // Obtener los usuarios que tienen al menos una partida 1 vs 1 registrada.
+  const playerIds = await History.distinct('playerId', {
+    'games.0': { $exists: true },
+  });
+
+  // Obtener sus datos y ordenarlos por Elo, score e ID.
+  const users = await User.find({
+    _id: { $in: playerIds },
+  })
+    .select('_id username elo league stats.highest_score_rank')
+    .sort({
+      elo: -1,
+      'stats.highest_score_rank': -1,
+      _id: 1,
+    })
+    .lean();
+
+  return users.map((user) => ({
+    id: String(user._id),
+    username: user.username,
+    elo: user.elo,
+    league: user.league,
+    bestScore: user.stats?.highest_score_rank ?? 0,
+  }));
+}
+
+
 export async function updateUser(id: string, data: UpdateUserInput): Promise<IAuthUser> {
   // El nombre no puede cambiar mientras el usuario busca rival o juega una partida.
   if (data.username !== undefined && isUserInMatchOrQueue(id)) {
