@@ -2,7 +2,9 @@ import { Boot } from './scenes/Boot';
 import { GameOver } from './scenes/GameOver';
 import { Game as MainGame } from './scenes/Game';
 import { MainMenu } from './scenes/MainMenu';
-import { AUTO, Game, Scale } from 'phaser';
+import { AUTO, Core, Game, Scale } from 'phaser';
+import { EventBus } from './EventBus';
+import { HiddenBoot } from './logic/hidden-boot';
 import { Preloader } from './scenes/Preloader';
 import { REGISTRY, SQUARE_SIZE, headerRowsFor, type GameMode } from './constants';
 import { COLS, ROWS } from './logic/TetrisEngine';
@@ -57,8 +59,39 @@ const StartGame = (parent: string | HTMLElement, options: StartGameOptions = {})
     game.registry.set(REGISTRY.initialBoard, options.initialBoard ?? null);
     game.registry.set(REGISTRY.spectator, options.spectator ?? null);
 
+    // En 1 vs 1 el juego debe arrancar aunque la pestaña esté oculta al crearse.
+    if (mode === 'versus') bootWhileHidden(game);
+
     return game;
 
+}
+
+/**
+ * Mientras la pestaña esté oculta y la escena del juego no exista, avanza el
+ * arranque de Phaser (ver HiddenBoot). Termina cuando la escena del juego avisa
+ * que está lista o cuando se destruye el juego.
+ */
+function bootWhileHidden (game: Game)
+{
+    const boot = new HiddenBoot(game);
+    const onVisibilityChange = () => boot.update();
+    const onSceneReady = (scene: Phaser.Scene) =>
+    {
+        if (scene.game !== game || scene.scene.key !== 'Game') return;
+        boot.markBooted();
+        cleanup();
+    };
+    const cleanup = () =>
+    {
+        boot.stop();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        EventBus.off('current-scene-ready', onSceneReady);
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    EventBus.on('current-scene-ready', onSceneReady);
+    game.events.once(Core.Events.DESTROY, cleanup);
+    boot.update();
 }
 
 export default StartGame;
