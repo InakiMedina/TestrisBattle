@@ -148,32 +148,10 @@
   <!-- Tablero del rival -->
   <section class="board-column" aria-label="Estado del rival">
 
-    <div class="game-board" [class.game-board--spectating]="store.showBoard() && store.opponent()">
-      @if (store.showBoard() && store.opponent(); as rival) {
-        <!-- Durante la partida: nombre y estado del rival sobre su tablero -->
-        <div class="rival-strip" aria-live="polite">
-          <p class="rival-name">{{ rival.username }}</p>
-          <div class="rival-chips">
-            @if (!store.isConnected()) {
-              <span class="chip">Sin datos</span>
-            } @else {
-              <span class="chip" [class.chip--ok]="rival.connected" [class.chip--bad]="!rival.connected">
-                {{ rival.connected ? 'Conectado' : 'Desconectado' }}
-              </span>
-            }
-            @if (store.phase() === 'finished') {
-              <span class="chip">Terminó</span>
-            } @else if (rival.finished) {
-              <span class="chip chip--bad">Tablero lleno</span>
-            } @else {
-              <span class="chip chip--ok">Jugando</span>
-            }
-          </div>
-          @if (!rival.connected && store.phase() !== 'finished') {
-            <p class="rival-warning">Esperando a que se reconecte…</p>
-          }
-        </div>
-
+    <div class="game-board">
+      @if (store.showBoard() && store.opponent()) {
+        <!-- Durante la partida solo se ve su tablero: su nombre está en el panel lateral
+             y su desconexión se avisa arriba de la página. -->
         <div class="rival-board">
           <phaser-game mode="spectator" [spectator]="store.opponentView()" />
         </div>
