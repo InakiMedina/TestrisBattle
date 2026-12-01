@@ -1,10 +1,18 @@
 @if (opponent()) {
+  <!-- Dado del rival: solo muestra su último resultado, no se puede lanzar -->
   <div class="opponent-content">
     <div class="dice">
-      <img src="/dice/1.png" alt="Dado del rival" />
+      <img
+        [src]="'/dice/' + (roll()?.face ?? 'none') + '.png'"
+        [alt]="roll() ? 'Dado del rival: ' + roll()!.face : 'El rival aún no lanza el dado'"
+      />
     </div>
     <div class="random-power">
-      <img src="/power/none.png" alt="Poder del rival" />
+      @if (power(); as power) {
+        <img [src]="power.image" [alt]="'Poder del rival: ' + power.name" [title]="power.name" />
+      } @else {
+        <img src="/power/none.png" alt="El rival aún no usa poderes" />
+      }
     </div>
   </div>
 } @else {
@@ -12,28 +20,29 @@
     <div
       class="dice-face"
       [class.ready]="canRoll()"
-      [class.rolling]="animating()"
+      [class.rolling]="rolling()"
       role="img"
-      aria-label="Resultado de tu dado"
+      [attr.aria-label]="face() ? 'Resultado de tu dado: ' + face() : 'Aún no lanzas el dado'"
     >
       @for (position of pipPositions; track position) {
-        <span class="pip" [class.active]="hasPip(position)"></span>
+        <span class="pip" [class.active]="face() > 0 && hasPip(position)"></span>
       }
     </div>
   </div>
   <button
     class="dice-button"
     type="button"
-    (click)="roll()"
+    title="También con la tecla Q"
+    (click)="requestRoll()"
     [class.ready]="canRoll()"
-    [disabled]="animating() || !canRoll()"
+    [disabled]="rolling() || !canRoll()"
   >
-    {{ animating() ? 'Lanzando...' : 'Lanzar dado' }}
+    {{ rolling() ? 'Lanzando...' : 'Lanzar dado (Q)' }}
   </button>
 
   <div class="random-power">
-    @if (selectedPower(); as power) {
-      <img [src]="power.image" [alt]="power.name" />
+    @if (power(); as power) {
+      <img [src]="power.image" [alt]="power.name" [title]="power.name" />
     } @else {
       <span class="unknown-power" aria-label="Poder por descubrir">?</span>
     }

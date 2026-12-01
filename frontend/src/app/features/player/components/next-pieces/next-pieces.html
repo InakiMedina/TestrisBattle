@@ -1,7 +1,7 @@
 <section class="next-panel">
   <h3>{{ opponent() ? 'Rival' : 'Next' }}</h3>
   @if (showPieces() && pieces().length > 0) {
-    @for (type of pieces().slice(0, 3); track $index) {
+    @for (type of pieces().slice(0, previewSize); track $index) {
       <div class="piece" [attr.aria-label]="'Pieza ' + type">
         @for (row of shapes[type]; track $index) {
           <div class="row">

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameData } from './game-data';
-import { EMPTY_GAME_DATA_STATS } from './game-data.model';
+import { EMPTY_GAME_DATA_STATS, POINTS_REQUIRED_FOR_POWER } from './game-data.model';
 
 describe('GameData', () => {
   let fixture: ComponentFixture<GameData>;
@@ -41,34 +41,38 @@ describe('GameData', () => {
     expect(root.textContent).toContain('4000');
   });
 
-  it('disables the roll button until 1000 unspent points are available', () => {
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 999 });
+  it('muestra los puntos que faltan para lanzar el dado', () => {
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 320 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const button = root.querySelector<HTMLButtonElement>('.dice-button');
-    expect(button?.disabled).toBe(true);
-    expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1');
-
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1000 });
-    fixture.detectChanges();
-    expect(button?.disabled).toBe(false);
+    expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('320');
   });
 
-  it('resets power points on roll without changing the game score', () => {
-    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, score: 1250 });
+  it('el botón del dado se habilita solo cuando se puede lanzar y avisa al presionarlo', () => {
+    const requested = vi.fn();
+    fixture.componentRef.instance.rollRequested.subscribe(requested);
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
     fixture.detectChanges();
 
     const root = fixture.nativeElement as HTMLElement;
-    const button = root.querySelector<HTMLButtonElement>('.dice-button');
-    expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
-    button?.click();
+    const button = root.querySelector<HTMLButtonElement>('.dice-button')!;
+    expect(button.disabled).toBe(true);
+
+    fixture.componentRef.setInput('canRoll', true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
+
+    button.click();
+    expect(requested).toHaveBeenCalledTimes(1);
+  });
+
+  it('el dado del rival no se puede lanzar', () => {
+    fixture.componentRef.setInput('mode', 'opponent');
+    fixture.componentRef.setInput('canRoll', true);
     fixture.detectChanges();
 
-    expect(root.querySelector('.next-power-value')?.textContent?.trim()).toBe('1000');
-    expect(root.querySelector('.score-value')?.textContent?.trim()).toBe('1250');
-    expect(button?.disabled).toBe(true);
-    expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dice-button')).toBeNull();
   });
 
   it('actualiza las líneas cuando cambian las estadísticas', () => {
@@ -80,5 +84,9 @@ describe('GameData', () => {
     const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
       .find((stat) => stat.textContent?.includes('Lines'));
     expect(lines?.querySelector('strong')?.textContent?.trim()).toBe('1');
+  });
+
+  it('la constante de puntos para el dado es 1500', () => {
+    expect(POINTS_REQUIRED_FOR_POWER).toBe(1500);
   });
 });

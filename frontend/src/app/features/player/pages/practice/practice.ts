@@ -32,7 +32,7 @@ export class Practice {
       elo: user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: gameStats.lines,
       highScore: user?.stats.highest_score_solo ?? EMPTY_GAME_DATA_STATS.highScore,
-      pointsToNextPower: POINTS_REQUIRED_FOR_POWER,
+      pointsToNextPower: Math.max(0, POINTS_REQUIRED_FOR_POWER - gameStats.score),
     };
   });
   readonly nextPieces = signal<PieceType[]>([]);

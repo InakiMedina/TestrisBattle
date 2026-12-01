@@ -1,14 +1,16 @@
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import type { DiceRoll } from '@shared/types/realtime.types';
 import type { Power } from '../../../../shared/interfaces/power-interface';
 import { Dice } from '../dice/dice';
-import {
-  EMPTY_GAME_DATA_STATS,
-  POINTS_REQUIRED_FOR_POWER,
-  type GameDataStats,
-} from './game-data.model';
+import { EMPTY_GAME_DATA_STATS, type GameDataStats } from './game-data.model';
 
 export type GameDataMode = 'practice' | 'player' | 'opponent';
 
+/**
+ * Panel lateral con las estadísticas de un jugador y su dado de poderes.
+ * Los puntos que faltan para lanzar el dado y si se puede lanzar los calcula
+ * quien lo usa (en 1 vs 1, el store de versus con los datos del servidor).
+ */
 @Component({
   selector: 'app-game-data',
   standalone: true,
@@ -20,38 +22,8 @@ export class GameData {
   readonly mode = input<GameDataMode>('player');
   readonly stats = input<GameDataStats>(EMPTY_GAME_DATA_STATS);
   readonly powers = input<Power[]>([]);
-
-  protected readonly currentPowerPoints = signal(0);
-  private previousScore: number | null = null;
-  protected readonly displayStats = computed<GameDataStats>(() => ({
-    ...this.stats(),
-    pointsToNextPower: this.puntosSiguientePoder(),
-  }));
-
-  constructor() {
-    effect(() => {
-      const score = this.stats().score;
-      const previousScore = this.previousScore;
-      this.previousScore = score;
-
-      if (previousScore === null || score < previousScore) {
-        this.currentPowerPoints.set(score);
-      } else if (score > previousScore) {
-        this.currentPowerPoints.update((points) => points + score - previousScore);
-      }
-    });
-  }
-
-  protected puntosSiguientePoder(): number {
-    return Math.max(0, POINTS_REQUIRED_FOR_POWER - this.currentPowerPoints());
-  }
-
-  protected spendPowerPoints(): void {
-    if (this.currentPowerPoints() < POINTS_REQUIRED_FOR_POWER) return;
-    this.currentPowerPoints.set(0);
-  }
-
-  protected readonly canRoll = computed(
-    () => this.currentPowerPoints() >= POINTS_REQUIRED_FOR_POWER,
-  );
+  readonly canRoll = input(false);
+  readonly rolling = input(false);
+  readonly roll = input<DiceRoll | null>(null);
+  readonly rollRequested = output<void>();
 }

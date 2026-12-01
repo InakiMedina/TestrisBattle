@@ -6,6 +6,7 @@ import type {
   EloRatingChange,
   MatchPhase,
   MatchLeaveResponse,
+  PowerRollResponse,
   MatchPlayer,
   MatchResult,
   MatchSnapshot,
@@ -21,7 +22,9 @@ import {
 } from '../services/elo-calculator';
 import { recordFinishedMatch } from '../services/matchRecorder.service';
 import { getPlayerRating } from '../services/playerRating.service';
+import { recordPowerUse } from '../services/powerUsage.service';
 import { sanitizeBoard } from './board.sanitizer';
+import { pointsToNextPower, rollDice } from './power.rules';
 
 type IoServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 type IoSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -95,6 +98,16 @@ export class MatchManager {
     socket.on('game:update', (stats) => this.updateStats(user.id, stats));
     socket.on('game:over', (stats) => this.gameOver(user.id, stats));
     socket.on('game:board', (board) => this.updateBoard(user.id, board));
+    socket.on('power:roll', (ack) => {
+      let response: PowerRollResponse;
+      try {
+        response = this.rollPower(user.id);
+      } catch (error) {
+        console.error('[realtime] Error al lanzar el dado:', error);
+        response = { ok: false, error: 'Error interno del servidor.' };
+      }
+      if (typeof ack === 'function') ack(response);
+    });
     socket.on('match:sync', (ack) => {
       if (typeof ack === 'function') ack(this.sync(user.id));
     });
@@ -221,6 +234,8 @@ export class MatchManager {
       finished: false,
       stats: emptyStats(u.elo),
       board: null,
+      powerBase: 0,
+      lastRoll: null,
     });
 
     const match: Match = {
@@ -292,6 +307,28 @@ export class MatchManager {
     if (me.finished) return;
     me.board = board;
     this.io.to(userRoom(opponent.id)).emit('opponent:board', board);
+  }
+
+  // El servidor lanza el dado para que no se pueda hacer trampa desde el navegador.
+  // El poder se ejecuta de inmediato: se le avisa al rival para que lo aplique en
+  // su tablero, y el contador del jugador vuelve a empezar.
+  private rollPower(userId: string): PowerRollResponse {
+    const match = this.activeMatchOf(userId);
+    if (!match || match.phase !== 'playing') return { ok: false, error: 'No hay una partida en curso.' };
+
+    const { me, opponent } = this.sides(match, userId);
+    if (me.finished || opponent.finished) return { ok: false, error: 'La partida ya terminó.' };
+    if (pointsToNextPower(me.stats.score, me.powerBase) > 0) {
+      return { ok: false, error: 'Todavía no tienes los puntos para lanzar el dado.' };
+    }
+
+    const roll = rollDice();
+    me.powerBase = me.stats.score;
+    me.lastRoll = roll;
+    this.io.to(userRoom(opponent.id)).emit('opponent:power', { roll, powerBase: me.powerBase });
+    // El poder se ejecuta al lanzar el dado: se registra en las estadísticas del jugador.
+    void recordPowerUse(userId, roll.powerId);
+    return { ok: true, roll, powerBase: me.powerBase };
   }
 
   private gameOver(userId: string, input: unknown): void {

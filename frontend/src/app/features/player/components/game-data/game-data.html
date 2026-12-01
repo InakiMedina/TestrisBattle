@@ -1,38 +1,40 @@
 <section class="score-panel">
-  <h3>{{ displayStats().username || '—' }}</h3>
+  <h3>{{ stats().username || '—' }}</h3>
 
   <div class="score-stat">
     <span>Score:</span>
-    <strong class="score-value">{{ displayStats().score }}</strong>
+    <strong class="score-value">{{ stats().score }}</strong>
   </div>
 
   <div class="score-stat">
     <span>Elo:</span>
-    <strong>{{ displayStats().elo }}</strong>
+    <strong>{{ stats().elo }}</strong>
   </div>
 
   <div class="score-stat">
     <span>Lines:</span>
-    <strong>{{ displayStats().lines }}</strong>
+    <strong>{{ stats().lines }}</strong>
   </div>
 
   <div class="score-stat">
     <span>High score:</span>
-    <strong>{{ displayStats().highScore }}</strong>
+    <strong>{{ stats().highScore }}</strong>
   </div>
 
   <div class="next-power-label">Points for next power:</div>
   <div class="next-power-value">
-    {{ displayStats().pointsToNextPower }}
+    {{ stats().pointsToNextPower }}
   </div>
 
   @if (mode() !== 'practice') {
     <app-dice
       [opponent]="mode() === 'opponent'"
       [powers]="powers()"
-      [canRoll]="canRoll()"
+      [canRoll]="mode() === 'player' && canRoll()"
+      [rolling]="rolling()"
+      [roll]="roll()"
       [class.opponent]="mode() === 'opponent'"
-      (rollStarted)="spendPowerPoints()"
+      (rollRequested)="rollRequested.emit()"
     />
   }
 </section>

@@ -1,4 +1,6 @@
-export const POINTS_REQUIRED_FOR_POWER = 1000;
+import { POINTS_REQUIRED_FOR_POWER } from '@shared/constants/power.constants';
+
+export { POINTS_REQUIRED_FOR_POWER };
 
 export interface GameDataStats {
   username: string;

@@ -7,6 +7,10 @@
       mode="player"
       [stats]="store.myStats()"
       [powers]="powers"
+      [canRoll]="store.canRoll()"
+      [rolling]="store.rolling()"
+      [roll]="store.me()?.lastRoll ?? null"
+      (rollRequested)="store.rollDice()"
     />
 
     <!-- Próximas piezas -->
@@ -21,12 +25,14 @@
 
       @if (store.showBoard()) {
         <phaser-game
+          #myGame
           mode="versus"
           [running]="store.isPlaying() && !store.me()?.finished"
           [initialStats]="store.resumeStats()"
           [initialBoard]="store.resumeBoard()"
           (statsChange)="store.reportStats($event)"
           (boardChange)="store.reportBoard($event)"
+          (powerRequest)="store.rollDice()"
           (nextChange)="store.reportNextPieces($event)"
           (gameOver)="store.reportGameOver($event)"
         />
@@ -224,6 +230,7 @@
       mode="opponent"
       [stats]="store.opponentStats()"
       [powers]="powers"
+      [roll]="store.opponent()?.lastRoll ?? null"
     />
     <app-next-pieces
       [opponent]="true"

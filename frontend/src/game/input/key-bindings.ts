@@ -1,7 +1,7 @@
 // Teclas del juego. Se usa `KeyboardEvent.code` (tecla física), así WASD funciona
 // igual con cualquier distribución de teclado.
 
-export type GameAction = 'left' | 'right' | 'softDrop' | 'rotate' | 'hardDrop';
+export type GameAction = 'left' | 'right' | 'softDrop' | 'rotate' | 'hardDrop' | 'power';
 
 const KEY_ACTIONS: Readonly<Record<string, GameAction>> = {
   ArrowLeft: 'left',
@@ -13,6 +13,8 @@ const KEY_ACTIONS: Readonly<Record<string, GameAction>> = {
   ArrowUp: 'rotate',
   KeyW: 'rotate',
   Space: 'hardDrop',
+  // Lanzar el dado de poderes (solo en 1 vs 1).
+  KeyQ: 'power',
 };
 
 /** Acción de una tecla, o null si la tecla no se usa en el juego. */

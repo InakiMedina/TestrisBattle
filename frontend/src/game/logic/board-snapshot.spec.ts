@@ -10,14 +10,14 @@ describe('board snapshot', () => {
     const snapshot = toBoardSnapshot(
       board,
       { type: 'O', matrix: [[1, 1], [1, 1]], x: 4, y: 0 },
-      ['I', 'T', 'S', 'Z'],
+      ['I', 'T', 'S', 'Z', 'O', 'J'],
     );
 
     expect(snapshot.cells).toHaveLength(ROWS * COLS);
     expect(snapshot.cells.at(-COLS)).toBe('L');
     expect(snapshot.cells.replaceAll('.', '')).toBe('L');
     expect(snapshot.active).toEqual({ type: 'O', cells: [[4, 0], [5, 0], [4, 1], [5, 1]] });
-    expect(snapshot.next).toEqual(['I', 'T', 'S']);
+    expect(snapshot.next).toEqual(['I', 'T', 'S', 'Z', 'O']);
   });
 
   it('lee de vuelta las piezas fijas', () => {

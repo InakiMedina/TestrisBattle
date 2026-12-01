@@ -1,6 +1,6 @@
 import type { BoardSnapshot, PieceLetter } from '@shared/types/realtime.types';
 import type { ActivePiece } from '../components/ActivePiece';
-import { COLS, ROWS, type Cell } from './TetrisEngine';
+import { COLS, PREVIEW_SIZE, ROWS, type Cell } from './TetrisEngine';
 
 const PIECES = new Set<string>(['I', 'O', 'T', 'S', 'Z', 'J', 'L']);
 const EMPTY = '.';
@@ -25,7 +25,7 @@ export function toBoardSnapshot(
   return {
     cells: board.map((row) => row.map((cell) => cell ?? EMPTY).join('')).join(''),
     active: current ? { type: current.type, cells: activeCells(current) } : null,
-    next: next.slice(0, 3),
+    next: next.slice(0, PREVIEW_SIZE),
   };
 }
 
