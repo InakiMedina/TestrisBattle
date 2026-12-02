@@ -159,4 +159,10 @@ export class Ranking implements OnInit {
   obtenerCopa(): string {
     return '/elements/copa.png';
   }
+
+  get posicionActual(): number {
+  return this.jugadores.find(
+    jugador => jugador.esJugadorActual
+  )?.posicion ?? 0;
+}
 }

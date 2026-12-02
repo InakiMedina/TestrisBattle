@@ -52,7 +52,9 @@
         @for (jugador of posicionJugador; track jugador.username) {
           <article
             class="position-player"
-            [class.current-player]="jugador.esJugadorActual">
+            [class.current-player]="jugador.esJugadorActual"
+            [class.player-above]="jugador.posicion < posicionActual"
+            [class.player-below]="jugador.posicion > posicionActual">
 
             <img
               [src]="obtenerCopa()"
@@ -72,8 +74,8 @@
         }
 
       </div>
-
       <div class="player-position-divider"></div>
+
 
     </section>
 
