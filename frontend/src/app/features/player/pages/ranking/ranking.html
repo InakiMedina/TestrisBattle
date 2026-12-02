@@ -94,6 +94,7 @@
 
       <thead>
         <tr>
+          <th class="top">Top</th>
           <th>Nombre usuario</th>
           <th>Ranking</th>
           <th>Elo</th>
@@ -104,6 +105,7 @@
 
         @for (jugador of leaderboard; track jugador.username) {
           <tr>
+            <td class="top">{{ jugador.posicion }}</td>
             <td>{{ jugador.username }}</td>
             <td>{{ jugador.ranking }}</td>
             <td>{{ jugador.elo | number }}</td>
