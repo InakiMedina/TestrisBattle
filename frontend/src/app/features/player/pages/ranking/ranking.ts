@@ -1,19 +1,14 @@
 
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import {
-  getLeagueByElo
-} from '../../../../../../../shared/constants/league.constants';
+  RankingService,
+  RankingPlayer
+} from '../../../../services/ranking.service';
 
-interface PlayerData {
-  username: string;
-  elo: number;
-}
-
-interface RankedPlayer {
-  username: string;
-  elo: number;
+interface RankedPlayer extends RankingPlayer {
   ranking: string;
   posicion: number;
   esJugadorActual: boolean;
@@ -26,98 +21,90 @@ interface RankedPlayer {
   templateUrl: './ranking.html',
   styleUrl: './ranking.scss'
 })
-export class Ranking {
+export class Ranking implements OnInit {
 
-  // Usuario actual de ejemplo
-  readonly usernameActual = 'Player16';
+  private readonly rankingService = inject(RankingService);
+  private readonly auth = inject(AuthService);
 
+  // Jugadores obtenidos del backend
+  jugadores: RankedPlayer[] = [];
 
-  // JUGADORES DE EJEMPLO
+  // Top 5 mundial
+  topMundial: RankedPlayer[] = [];
 
-  readonly jugadoresData: PlayerData[] = [
-    { username: 'Player01', elo: 3200 },
-    { username: 'Player02', elo: 2900 },
-    { username: 'Player03', elo: 2700 },
-    { username: 'Player04', elo: 2600 },
-    { username: 'Player05', elo: 2500 },
-    { username: 'Player06', elo: 2400 },
-    { username: 'Player07', elo: 2350 },
-    { username: 'Player08', elo: 2300 },
-    { username: 'Player09', elo: 2250 },
-    { username: 'Player10', elo: 2200 },
-    { username: 'Player11', elo: 2150 },
-    { username: 'Player12', elo: 2100 },
-    { username: 'Player13', elo: 2050 },
-    { username: 'Player14', elo: 2000 },
-    { username: 'Player15', elo: 1950 },
-    { username: 'Player16', elo: 1900 },
-    { username: 'Player17', elo: 1850 },
-    { username: 'Player18', elo: 1800 },
-    { username: 'Player19', elo: 1750 },
-    { username: 'Player20', elo: 1700 },
-    { username: 'Player21', elo: 1650 },
-    { username: 'Player22', elo: 1600 },
-    { username: 'Player23', elo: 1550 },
-    { username: 'Player24', elo: 1500 },
-    { username: 'Player25', elo: 1450 },
-    { username: 'Player26', elo: 1400 },
-    { username: 'Player27', elo: 1350 },
-    { username: 'Player28', elo: 1300 },
-    { username: 'Player29', elo: 1250 },
-    { username: 'Player30', elo: 1200 }
-  ];
+  // Posición del jugador actual
+  posicionJugador: RankedPlayer[] = [];
 
+  // Estado de carga y errores
+  cargando = true;
+  error = '';
 
-  // LISTA COMPLETA ORDENADA POR ELO
+  // Paginación
+  readonly jugadoresPorPagina = 10;
+  paginaActual = 1;
 
-  readonly jugadores: RankedPlayer[] = this.jugadoresData
-    .map(jugador => ({
-      username: jugador.username,
-      elo: jugador.elo,
-      ranking: getLeagueByElo(jugador.elo).name,
-      posicion: 0,
-      esJugadorActual:
-        jugador.username === this.usernameActual
-    }))
-    .sort((a, b) => b.elo - a.elo)
-    .map((jugador, index) => ({
-      ...jugador,
-      posicion: index + 1
-    }));
+  ngOnInit(): void {
+    this.cargarRanking();
+  }
 
+  cargarRanking(): void {
+    const usuarioActual = this.auth.currentUser();
+
+    this.rankingService.getRanking().subscribe({
+      next: (datos: RankingPlayer[]) => {
+
+        // Ordenar por Elo, mejor puntuación e ID
+        this.jugadores = [...datos]
+          .sort((a, b) =>
+            b.elo - a.elo ||
+            b.bestScore - a.bestScore ||
+            a.id.localeCompare(b.id)
+          )
+          .map((jugador, index) => ({
+            ...jugador,
+            ranking: jugador.league,
+            posicion: index + 1,
+            esJugadorActual: jugador.id === usuarioActual?.id
+          }));
+
+        this.actualizarTopMundial();
+        this.posicionJugador = this.obtenerPosicionJugador();
+
+        this.cargando = false;
+        this.error = '';
+      },
+
+      error: (error) => {
+        console.error('Error al obtener el ranking:', error);
+        this.error = 'No se pudo cargar el ranking.';
+        this.cargando = false;
+      }
+    });
+  }
 
   // TOP 5 MUNDIAL
+  actualizarTopMundial(): void {
+    const ordenVisual = [4, 2, 1, 3, 5];
 
-  readonly topMundial = this.jugadores
-    .slice(0, 5)
-    .sort((a, b) => {
-      const ordenVisual = [4, 2, 1, 3, 5];
+    this.topMundial = this.jugadores
+      .filter(jugador => jugador.posicion <= 5)
+      .sort((a, b) =>
+        ordenVisual.indexOf(a.posicion) -
+        ordenVisual.indexOf(b.posicion)
+      );
+  }
 
-      return ordenVisual.indexOf(a.posicion) -
-            ordenVisual.indexOf(b.posicion);
-  });
-
-
-  // TU POSICIÓN GLOBAL
-
-  readonly posicionJugador: RankedPlayer[] =
-    this.obtenerPosicionJugador();
-
+  // POSICIÓN GLOBAL DEL JUGADOR
   obtenerPosicionJugador(): RankedPlayer[] {
     const indiceJugador = this.jugadores.findIndex(
-      jugador =>
-        jugador.username === this.usernameActual
+      jugador => jugador.esJugadorActual
     );
 
-    // Si no se encuentra el jugador
     if (indiceJugador === -1) {
       return [];
     }
 
-    // Dos jugadores antes
     const inicio = Math.max(0, indiceJugador - 2);
-
-    // Dos jugadores después
     const fin = Math.min(
       this.jugadores.length,
       indiceJugador + 3
@@ -126,12 +113,7 @@ export class Ranking {
     return this.jugadores.slice(inicio, fin);
   }
 
-
   // LEADERBOARD
-  readonly jugadoresPorPagina = 15;
-
-  paginaActual = 1;
-
   get totalPaginas(): number {
     return Math.ceil(
       this.jugadores.length / this.jugadoresPorPagina
@@ -149,8 +131,7 @@ export class Ranking {
     const inicio =
       (this.paginaActual - 1) * this.jugadoresPorPagina;
 
-    const fin =
-      inicio + this.jugadoresPorPagina;
+    const fin = inicio + this.jugadoresPorPagina;
 
     return this.jugadores.slice(inicio, fin);
   }
@@ -163,11 +144,8 @@ export class Ranking {
     this.paginaActual = pagina;
   }
 
- 
   // IMAGEN DE LA COPA
-
   obtenerCopa(): string {
     return '/elements/copa.png';
   }
-
 }
