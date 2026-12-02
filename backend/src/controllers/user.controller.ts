@@ -13,6 +13,16 @@ export async function getUsers(req: Request, res: Response, next: NextFunction) 
   }
 }
 
+// funcion intermediaria entre la peticion http frontend y la logica del backend en user.services
+export async function getRanking(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.json(await userService.getRanking());
+  } catch (error) {
+    next(error);
+  }
+}
+
+
 export async function getUserById(req: Request, res: Response, next: NextFunction) {
   try {
     res.json(await userService.getUserById(String(req.params.id)));
