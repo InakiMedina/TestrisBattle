@@ -1,8 +1,8 @@
-
-import { Component } from '@angular/core';
-import { Match } from '../../../../../../shared/interfaces/match-interface';
+import { Component, OnInit, inject } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 
+import { Match } from '../../../../../../shared/interfaces/match-interface';
+import { ProfileDataService } from '../../../../../../services/profile-data.service';
 
 @Component({
   selector: 'app-stats',
@@ -11,79 +11,27 @@ import { UpperCasePipe } from '@angular/common';
   templateUrl: './stats.html',
   styleUrl: './stats.scss',
 })
-export class Stats {
+export class Stats implements OnInit {
+  private readonly profileData = inject(ProfileDataService);
 
-  partidas: Match[] = [
-    {
-      nombreEnemigo: 'T-Spin_Wizard',
-      resultado: 'Victoria',
-      score: 58400,
-      fecha: '2026-10-18',
-      duracion: '06:21'
-    },
-    {
-      nombreEnemigo: 'MatrixGlitcher',
-      resultado: 'Derrota',
-      score: 19200,
-      fecha: '2026-10-17',
-      duracion: '02:44'
-    },
-    {
-      nombreEnemigo: 'BlockDropper99',
-      resultado: 'Victoria',
-      score: 74300,
-      fecha: '2026-10-17',
-      duracion: '08:12'
-    },
-    {
-      nombreEnemigo: 'line_clear_god',
-      resultado: 'Derrota',
-      score: 24100,
-      fecha: '2026-10-16',
-      duracion: '03:10'
-    },
-    {
-      nombreEnemigo: 'TacoDeAsada',
-      resultado: 'Victoria',
-      score: 51200,
-      fecha: '2026-10-16',
-      duracion: '05:50'
-    },
-    {
-      nombreEnemigo: 'T-Spin_Wizard',
-      resultado: 'Victoria',
-      score: 58400,
-      fecha: '2026-10-18',
-      duracion: '06:21'
-    },
-    {
-      nombreEnemigo: 'MatrixGlitcher',
-      resultado: 'Derrota',
-      score: 19200,
-      fecha: '2026-10-17',
-      duracion: '02:44'
-    },
-    {
-      nombreEnemigo: 'BlockDropper99',
-      resultado: 'Victoria',
-      score: 74300,
-      fecha: '2026-10-17',
-      duracion: '08:12'
-    },
-    {
-      nombreEnemigo: 'line_clear_god',
-      resultado: 'Derrota',
-      score: 24100,
-      fecha: '2026-10-16',
-      duracion: '03:10'
-    },
-    {
-      nombreEnemigo: 'TacoDeAsada',
-      resultado: 'Victoria',
-      score: 51200,
-      fecha: '2026-10-16',
-      duracion: '05:50'
-    }
-  ];
+  partidas: Match[] = [];
 
+  ngOnInit(): void {
+    this.profileData.getMatches().subscribe({
+      next: (matches) => {
+        this.partidas = matches.map((partida) => ({
+          nombreEnemigo: partida.opponentUsername,
+          resultado:
+            partida.result === 'victoria' ? 'Victoria' : 'Derrota',
+          score: partida.score,
+          fecha: new Date(partida.startedAt).toLocaleDateString(),
+          duracion: partida.durationText,
+        }));
+      },
+      error: (error) => {
+        console.error('Error al obtener el historial de partidas:', error);
+        this.partidas = [];
+      },
+    });
+  }
 }
