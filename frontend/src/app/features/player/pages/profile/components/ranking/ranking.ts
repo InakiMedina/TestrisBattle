@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 
 import { PoderRanking, MejorPartida, VistaRanking, } from '../../../../../../shared/interfaces/ranking-interface';
 
@@ -17,16 +17,19 @@ export class Ranking implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly profileData = inject(ProfileDataService);
 
+  private readonly cdr = inject(ChangeDetectorRef);
+
   vistaActiva: VistaRanking = 'puntos';
 
   mejoresPartidas: MejorPartida[] = [];
   poderesMasUsados: PoderRanking[] = [];
 
   ngOnInit(): void {
-    this.cargarPoderes();
-
-    this.profileData.getMatches().subscribe({
+    this.profileData.loadAll().subscribe({
       next: (matches) => {
+        // loadAll actualiza el usuario; ahora podemos leer los poderes frescos.
+        this.cargarPoderes();
+
         this.mejoresPartidas = [...matches]
           .sort((a, b) => b.score - a.score)
           .slice(0, 3)
@@ -36,11 +39,16 @@ export class Ranking implements OnInit {
             puntaje: partida.score,
             fecha: new Date(partida.startedAt).toLocaleDateString(),
           }));
+
+          // para que actualice cuando haces refresh
+        this.cdr.markForCheck();
       },
       error: (error) => {
-        console.error('No se pudieron cargar las partidas', error);
+        console.error('No se pudieron cargar los datos del ranking', error);
       },
     });
+    // notificar a angular que debe actualizar
+    this.cdr.markForCheck();
   }
 
   private cargarPoderes(): void {
