@@ -105,8 +105,8 @@
         "tags": [
           "Autenticación"
         ],
-        "summary": "Recuperar contraseña: verificar el código",
-        "description": "Paso 2. Si el código es correcto devuelve un permiso (resetToken) para cambiar la contraseña. Vale 10 minutos y deja de servir en cuanto se cambia la contraseña.",
+        "summary": "Recuperar contraseña: verificar el código e iniciar sesión",
+        "description": "Paso 2. Si el código es correcto inicia sesión con la cuenta de ese correo: responde igual que el login.",
         "requestBody": {
           "required": true,
           "content": {
@@ -119,11 +119,11 @@
         },
         "responses": {
           "200": {
-            "description": "Código correcto.",
+            "description": "Código correcto; sesión iniciada.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VerifyResetCodeResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               }
             }
@@ -156,57 +156,16 @@
           }
         }
       }
-    },
-    "/api/auth/reset-password": {
-      "post": {
-        "tags": [
-          "Autenticación"
-        ],
-        "summary": "Recuperar contraseña: guardar la nueva contraseña",
-        "description": "Paso 3. Cambia la contraseña con el permiso del paso 2 e inicia sesión: responde igual que el login.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordRequest"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Contraseña cambiada; sesión iniciada.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthSessionResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "La contraseña no es válida, o el permiso expiró o ya se usó.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilesErrorResponse"
-                },
-                "example": {
-                  "message": "El permiso para cambiar la contraseña expiró o ya se usó. Empieza de nuevo."
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
     "schemas": {
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
           "email": {
             "type": "string",
@@ -280,33 +239,6 @@
           "code": {
             "type": "string",
             "example": "12345x"
-          }
-        }
-      },
-      "VerifyResetCodeResponse": {
-        "type": "object",
-        "properties": {
-          "resetToken": {
-            "type": "string",
-            "description": "Permiso para cambiar la contraseña (JWT, 10 minutos, un solo uso)."
-          }
-        }
-      },
-      "ResetPasswordRequest": {
-        "type": "object",
-        "required": [
-          "resetToken",
-          "password"
-        ],
-        "properties": {
-          "resetToken": {
-            "type": "string"
-          },
-          "password": {
-            "type": "string",
-            "format": "password",
-            "minLength": 8,
-            "example": "nueva-contraseña"
           }
         }
       },

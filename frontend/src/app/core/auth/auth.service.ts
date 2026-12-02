@@ -10,7 +10,6 @@ import type {
   IAuthUser,
   LoginCredentials,
   MeResponse,
-  PasswordResetCodeResponse,
   PasswordResetRequestResponse,
   RegisterData,
   Role,
@@ -115,23 +114,12 @@ export class AuthService {
     );
   }
 
-  // Paso 2: si el código es correcto devuelve el permiso para cambiar la contraseña.
-  verifyPasswordResetCode(email: string, code: string): Observable<string> {
-    return this.http
-      .post<PasswordResetCodeResponse>(
-        `${environment.apiUrl}/auth/forgot-password/verify`,
-        { email, code },
-        { context: this.skipUnauthorizedContext() },
-      )
-      .pipe(map(({ resetToken }) => resetToken));
-  }
-
-  // Paso 3: guarda la nueva contraseña e inicia sesión con ella.
-  resetPassword(resetToken: string, password: string): Observable<IAuthUser> {
+  // Paso 2: si el código es correcto el backend inicia sesión con esa cuenta.
+  verifyPasswordResetCode(email: string, code: string): Observable<IAuthUser> {
     return this.http
       .post<AuthResponse>(
-        `${environment.apiUrl}/auth/reset-password`,
-        { resetToken, password },
+        `${environment.apiUrl}/auth/forgot-password/verify`,
+        { email, code },
         { context: this.skipUnauthorizedContext() },
       )
       .pipe(

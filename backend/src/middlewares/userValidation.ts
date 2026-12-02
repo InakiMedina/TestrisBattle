@@ -96,14 +96,3 @@ export function validatePasswordResetCode(req: Request, _res: Response, next: Ne
   }
   next();
 }
-
-export function validatePasswordReset(req: Request, _res: Response, next: NextFunction) {
-  const { resetToken, password } = req.body ?? {};
-  if (!isString(resetToken) || resetToken.length === 0) {
-    return next(new HttpError(400, 'Debes enviar el permiso para cambiar la contraseña'));
-  }
-  if (!validPassword(password)) {
-    return next(new HttpError(400, 'La contraseña debe tener entre 8 y 72 bytes'));
-  }
-  next();
-}

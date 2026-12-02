@@ -27,7 +27,3 @@ export interface PasswordResetRequestResponse {
   message: string;
   demoCode: string;
 }
-
-export interface PasswordResetCodeResponse {
-  resetToken: string;
-}
