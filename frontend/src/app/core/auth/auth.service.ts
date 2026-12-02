@@ -10,13 +10,15 @@ import type {
   IAuthUser,
   LoginCredentials,
   MeResponse,
+  PasswordResetCodeResponse,
+  PasswordResetRequestResponse,
   RegisterData,
   Role,
 } from './auth.models';
 
 const TOKEN_KEY = 'tetris_token';
 const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró o ya no es válida. Inicia sesión de nuevo.';
-const PUBLIC_ROUTES = ['/login', '/signin'];
+const PUBLIC_ROUTES = ['/login', '/signin', '/forgot-password'];
 const MAX_TIMER_MS = 2_000_000_000; // setTimeout no admite retrasos mayores a ~24 días
 
 function readStoredToken(): string | null {
@@ -97,6 +99,41 @@ export class AuthService {
       .post<AuthResponse>(`${environment.apiUrl}/auth/register`, data, {
         context: this.skipUnauthorizedContext(),
       })
+      .pipe(
+        tap(({ token, user }) => this.startSession(token, user)),
+        map(({ user }) => user),
+      );
+  }
+
+  // Recuperación de contraseña, paso 1: revisa que el correo esté registrado y
+  // "envía" el código (simulado: la respuesta trae el código de demostración).
+  requestPasswordReset(email: string): Observable<PasswordResetRequestResponse> {
+    return this.http.post<PasswordResetRequestResponse>(
+      `${environment.apiUrl}/auth/forgot-password`,
+      { email },
+      { context: this.skipUnauthorizedContext() },
+    );
+  }
+
+  // Paso 2: si el código es correcto devuelve el permiso para cambiar la contraseña.
+  verifyPasswordResetCode(email: string, code: string): Observable<string> {
+    return this.http
+      .post<PasswordResetCodeResponse>(
+        `${environment.apiUrl}/auth/forgot-password/verify`,
+        { email, code },
+        { context: this.skipUnauthorizedContext() },
+      )
+      .pipe(map(({ resetToken }) => resetToken));
+  }
+
+  // Paso 3: guarda la nueva contraseña e inicia sesión con ella.
+  resetPassword(resetToken: string, password: string): Observable<IAuthUser> {
+    return this.http
+      .post<AuthResponse>(
+        `${environment.apiUrl}/auth/reset-password`,
+        { resetToken, password },
+        { context: this.skipUnauthorizedContext() },
+      )
       .pipe(
         tap(({ token, user }) => this.startSession(token, user)),
         map(({ user }) => user),
