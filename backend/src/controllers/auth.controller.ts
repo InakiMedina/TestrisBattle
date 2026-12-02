@@ -49,3 +49,12 @@ export async function verifyResetCode(req: Request, res: Response, next: NextFun
     next(error);
   }
 }
+
+export async function changeForgottenPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email, code, newPassword } = req.body;
+    res.status(200).json(await authService.changeForgottenPassword(email, code, newPassword));
+  } catch (error) {
+    next(error);
+  }
+}

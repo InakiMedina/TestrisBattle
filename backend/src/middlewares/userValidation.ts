@@ -96,3 +96,10 @@ export function validatePasswordResetCode(req: Request, _res: Response, next: Ne
   }
   next();
 }
+
+export function validateForgottenPasswordChange(req: Request, res: Response, next: NextFunction) {
+  if (!validPassword(req.body?.newPassword)) {
+    return next(new HttpError(400, 'La contraseña debe tener entre 8 y 72 bytes'));
+  }
+  validatePasswordResetCode(req, res, next);
+}

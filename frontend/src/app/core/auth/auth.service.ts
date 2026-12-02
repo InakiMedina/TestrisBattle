@@ -10,6 +10,7 @@ import type {
   IAuthUser,
   LoginCredentials,
   MeResponse,
+  MessageResponse,
   PasswordResetRequestResponse,
   RegisterData,
   Role,
@@ -114,18 +115,23 @@ export class AuthService {
     );
   }
 
-  // Paso 2: si el código es correcto el backend inicia sesión con esa cuenta.
-  verifyPasswordResetCode(email: string, code: string): Observable<IAuthUser> {
-    return this.http
-      .post<AuthResponse>(
-        `${environment.apiUrl}/auth/forgot-password/verify`,
-        { email, code },
-        { context: this.skipUnauthorizedContext() },
-      )
-      .pipe(
-        tap(({ token, user }) => this.startSession(token, user)),
-        map(({ user }) => user),
-      );
+  // Paso 2: revisa que el código sea correcto (no inicia sesión).
+  verifyPasswordResetCode(email: string, code: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(
+      `${environment.apiUrl}/auth/forgot-password/verify`,
+      { email, code },
+      { context: this.skipUnauthorizedContext() },
+    );
+  }
+
+  // Paso 3: guarda la nueva contraseña. No inicia sesión: el usuario entra después
+  // desde /login con su nueva contraseña.
+  changePassword(email: string, code: string, newPassword: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(
+      `${environment.apiUrl}/auth/forgot-password/change`,
+      { email, code, newPassword },
+      { context: this.skipUnauthorizedContext() },
+    );
   }
 
   // Reemplaza el usuario en memoria con la versión que devolvió el backend

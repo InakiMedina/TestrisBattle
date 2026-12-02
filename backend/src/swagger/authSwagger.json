@@ -105,8 +105,8 @@
         "tags": [
           "Autenticación"
         ],
-        "summary": "Recuperar contraseña: verificar el código e iniciar sesión",
-        "description": "Paso 2. Si el código es correcto inicia sesión con la cuenta de ese correo: responde igual que el login.",
+        "summary": "Recuperar contraseña: verificar el código",
+        "description": "Paso 2. Revisa que el correo exista y que el código sea correcto. No inicia sesión.",
         "requestBody": {
           "required": true,
           "content": {
@@ -119,17 +119,74 @@
         },
         "responses": {
           "200": {
-            "description": "Código correcto; sesión iniciada.",
+            "description": "Código correcto.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuthSessionResponse"
+                  "$ref": "#/components/schemas/MessageResponse"
                 }
               }
             }
           },
           "400": {
             "description": "Falta el código, el correo no es válido o el código es incorrecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "El código es incorrecto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password/change": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: guardar la nueva contraseña",
+        "description": "Paso 3. Vuelve a revisar el código y guarda la nueva contraseña (8 a 72 bytes). No inicia sesión: el usuario debe entrar con la nueva contraseña.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeForgottenPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Contraseña actualizada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta un dato, la contraseña no es válida o el código es incorrecto.",
             "content": {
               "application/json": {
                 "schema": {
@@ -251,6 +308,40 @@
           },
           "user": {
             "$ref": "#/components/schemas/PublicUser"
+          }
+        }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Contraseña actualizada. Inicia sesión con tu nueva contraseña."
+          }
+        }
+      },
+      "ChangeForgottenPasswordRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "12345x"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "example": "nueva-clave"
           }
         }
       }

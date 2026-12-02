@@ -39,19 +39,24 @@ export async function register(input: userService.CreateUserInput): Promise<Auth
 // --- Recuperación de contraseña ---------------------------------------------------
 //
 // El proyecto no tiene servicio de correo, así que el envío del código es simulado:
-// el código es el mismo para todos los usuarios. Si el código es correcto se inicia
-// sesión directamente. No es un mecanismo seguro: solo sirve para la demostración.
+// el código es el mismo para todos los usuarios. No es un mecanismo seguro: solo
+// sirve para la demostración.
 
 export const PASSWORD_RESET_CODE = '12345x';
 const EMAIL_NOT_REGISTERED = 'Ese correo no está registrado';
+const WRONG_CODE = 'El código es incorrecto';
 
 export interface PasswordResetRequestResult {
   message: string;
   demoCode: string;
 }
 
+export interface MessageResult {
+  message: string;
+}
+
 async function findUserByEmail(email: string) {
-  const stored = await User.findOne({ email: email.trim().toLowerCase() });
+  const stored = await User.findOne({ email: email.trim().toLowerCase() }).select('+hashPass');
   if (!stored) throw new HttpError(404, EMAIL_NOT_REGISTERED);
   return stored;
 }
@@ -61,11 +66,23 @@ export async function requestPasswordReset(email: string): Promise<PasswordReset
   return { message: 'Te enviamos un código a tu correo', demoCode: PASSWORD_RESET_CODE };
 }
 
-// Si el código es correcto inicia sesión con la cuenta de ese correo.
-export async function verifyPasswordResetCode(email: string, code: string): Promise<AuthResult> {
-  const stored = await findUserByEmail(email);
-  if (code.trim() !== PASSWORD_RESET_CODE) throw new HttpError(400, 'El código es incorrecto');
+// Paso 2: solo revisa que el correo exista y que el código sea correcto.
+export async function verifyPasswordResetCode(email: string, code: string): Promise<MessageResult> {
+  await findUserByEmail(email);
+  if (code.trim() !== PASSWORD_RESET_CODE) throw new HttpError(400, WRONG_CODE);
+  return { message: 'Código correcto' };
+}
 
-  const user = toPublicUser(stored);
-  return { token: signToken(user), user };
+// Paso 3: vuelve a revisar el código (no hay sesión entre pasos) y guarda la nueva contraseña.
+export async function changeForgottenPassword(
+  email: string,
+  code: string,
+  newPassword: string,
+): Promise<MessageResult> {
+  const stored = await findUserByEmail(email);
+  if (code.trim() !== PASSWORD_RESET_CODE) throw new HttpError(400, WRONG_CODE);
+
+  stored.hashPass = await bcrypt.hash(newPassword, userService.SALT_ROUNDS);
+  await stored.save();
+  return { message: 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.' };
 }

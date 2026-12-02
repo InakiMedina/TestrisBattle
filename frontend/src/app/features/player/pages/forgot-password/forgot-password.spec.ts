@@ -65,7 +65,7 @@ describe('ForgotPassword', () => {
     expect(el.textContent).toContain('Ese correo no está registrado');
   });
 
-  it('va a práctica cuando el código es correcto', async () => {
+  it('cambia la contraseña y regresa a /login', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     type('#email', 'j@t.test');
@@ -77,13 +77,35 @@ describe('ForgotPassword', () => {
 
     type('#code', '12345x');
     submit();
-    const req = http.expectOne(`${environment.apiUrl}/auth/forgot-password/verify`);
-    expect(req.request.body).toEqual({ email: 'j@t.test', code: '12345x' });
-    req.flush({
-      token: 'session-token',
-      user: { id: '1', username: 'j', email: 'j@t.test', role: 'usuario' },
-    });
+    http
+      .expectOne(`${environment.apiUrl}/auth/forgot-password/verify`)
+      .flush({ message: 'Código correcto' });
+    await fixture.whenStable();
 
-    expect(navigate).toHaveBeenCalledWith('/practice');
+    type('#newPassword', 'nueva-clave');
+    type('#confirmPassword', 'nueva-clave');
+    submit();
+    const req = http.expectOne(`${environment.apiUrl}/auth/forgot-password/change`);
+    expect(req.request.body).toEqual({ email: 'j@t.test', code: '12345x', newPassword: 'nueva-clave' });
+    req.flush({ message: 'Contraseña actualizada' });
+
+    expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('avisa cuando las contraseñas no coinciden', async () => {
+    type('#email', 'j@t.test');
+    submit();
+    http.expectOne(`${environment.apiUrl}/auth/forgot-password`).flush({ message: 'ok', demoCode: '' });
+    await fixture.whenStable();
+    type('#code', '12345x');
+    submit();
+    http.expectOne(`${environment.apiUrl}/auth/forgot-password/verify`).flush({ message: 'ok' });
+    await fixture.whenStable();
+
+    type('#newPassword', 'nueva-clave');
+    type('#confirmPassword', 'otra-clave');
+
+    expect(el.textContent).toContain('Las contraseñas no coinciden');
+    expect(el.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
   });
 });

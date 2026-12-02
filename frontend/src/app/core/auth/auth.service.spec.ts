@@ -76,14 +76,21 @@ describe('AuthService: recuperación de contraseña', () => {
     expect(demoCode).toBe('12345x');
   });
 
-  it('inicia sesión al verificar el código', () => {
+  it('verifica el código sin iniciar sesión', () => {
     service.verifyPasswordResetCode('j@t.test', '12345x').subscribe();
     const req = http.expectOne(`${environment.apiUrl}/auth/forgot-password/verify`);
     expect(req.request.body).toEqual({ email: 'j@t.test', code: '12345x' });
-    req.flush({ token: 'session-token', user: createTestUser() });
+    req.flush({ message: 'Código correcto' });
 
-    expect(service.isAuthenticated()).toBe(true);
-    expect(service.token()).toBe('session-token');
-    expect(localStorage.getItem('tetris_token')).toBe('session-token');
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  it('cambia la contraseña olvidada sin iniciar sesión', () => {
+    service.changePassword('j@t.test', '12345x', 'nueva-clave').subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/auth/forgot-password/change`);
+    expect(req.request.body).toEqual({ email: 'j@t.test', code: '12345x', newPassword: 'nueva-clave' });
+    req.flush({ message: 'ok' });
+
+    expect(service.isAuthenticated()).toBe(false);
   });
 });
