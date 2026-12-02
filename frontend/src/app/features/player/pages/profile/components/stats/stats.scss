@@ -176,3 +176,50 @@
     min-height: 32px;
   }
 }
+
+
+/* La lista ocupa el espacio disponible y deja la paginación abajo */
+.historial-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* PAGINACIÓN: mismo estilo que el leaderboard */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.pagination button {
+  border: none;
+  background: transparent;
+
+  color: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+
+  cursor: pointer;
+  padding: 4px;
+}
+
+.pagination button:hover:not(:disabled) {
+  color: #ffb900;
+}
+
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Página actual */
+.pagination .active-page {
+  color: #ffb900;
+  font-weight: bold;
+}

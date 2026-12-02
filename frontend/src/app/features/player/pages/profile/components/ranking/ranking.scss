@@ -262,3 +262,22 @@
     z-index: 1;
   }
 }
+
+/* Contenedor del historial: lista flexible y paginación abajo */
+.stats-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.historial-header {
+  flex-shrink: 0;
+}
+
+.historial-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
