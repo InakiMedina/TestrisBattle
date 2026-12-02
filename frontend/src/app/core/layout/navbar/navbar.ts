@@ -89,9 +89,11 @@ export class Navbar {
 
   // Al cerrar sesión, RealtimeService también cierra la conexión en tiempo real.
   async logout(): Promise<void> {
-     this.profileData.clearCache();
     const result = await this.matchActivity.requestLeave();
-    if (result === 'continue') this.auth.logout();
+    if (result === 'continue'){
+      this.profileData.clearCache();
+      this.auth.logout();
+    }
   }
 
   toggleMenu(): void {

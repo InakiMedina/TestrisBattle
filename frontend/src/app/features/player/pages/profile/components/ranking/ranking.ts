@@ -38,8 +38,7 @@ export class Ranking implements OnInit {
           }));
       },
       error: (error) => {
-        console.error('Error al obtener las mejores partidas:', error);
-        this.mejoresPartidas = [];
+        console.error('No se pudieron cargar las partidas', error);
       },
     });
   }

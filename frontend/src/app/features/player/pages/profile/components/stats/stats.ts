@@ -29,8 +29,7 @@ export class Stats implements OnInit {
         }));
       },
       error: (error) => {
-        console.error('Error al obtener el historial de partidas:', error);
-        this.partidas = [];
+        console.error('No se pudieron cargar las partidas', error);
       },
     });
   }
