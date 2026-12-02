@@ -76,3 +76,34 @@ export function validateChangePassword(req: Request, _res: Response, next: NextF
   }
   next();
 }
+// --- Recuperación de contraseña ---------------------------------------------------
+
+export function validatePasswordResetEmail(req: Request, _res: Response, next: NextFunction) {
+  const { email } = req.body ?? {};
+  if (!isString(email) || !EMAIL_REGEX.test(email.trim())) {
+    return next(new HttpError(400, 'Correo electrónico inválido'));
+  }
+  next();
+}
+
+export function validatePasswordResetCode(req: Request, _res: Response, next: NextFunction) {
+  const { email, code } = req.body ?? {};
+  if (!isString(email) || !EMAIL_REGEX.test(email.trim())) {
+    return next(new HttpError(400, 'Correo electrónico inválido'));
+  }
+  if (!isString(code) || code.trim().length === 0) {
+    return next(new HttpError(400, 'Debes enviar el código'));
+  }
+  next();
+}
+
+export function validatePasswordReset(req: Request, _res: Response, next: NextFunction) {
+  const { resetToken, password } = req.body ?? {};
+  if (!isString(resetToken) || resetToken.length === 0) {
+    return next(new HttpError(400, 'Debes enviar el permiso para cambiar la contraseña'));
+  }
+  if (!validPassword(password)) {
+    return next(new HttpError(400, 'La contraseña debe tener entre 8 y 72 bytes'));
+  }
+  next();
+}

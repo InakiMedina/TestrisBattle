@@ -42,6 +42,164 @@
           }
         }
       }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: pedir el código",
+        "description": "Paso 1 de la recuperación de contraseña. El proyecto no tiene servicio de correo: el envío es simulado y el código es el mismo para todos los usuarios (12345x). La respuesta lo incluye en demoCode para que la vista lo muestre como aviso de demostración.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El correo está registrado; se \"envió\" el código.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El correo no es válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Correo electrónico inválido"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password/verify": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: verificar el código",
+        "description": "Paso 2. Si el código es correcto devuelve un permiso (resetToken) para cambiar la contraseña. Vale 10 minutos y deja de servir en cuanto se cambia la contraseña.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyResetCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Código correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResetCodeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el código, el correo no es válido o el código es incorrecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "El código es incorrecto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: guardar la nueva contraseña",
+        "description": "Paso 3. Cambia la contraseña con el permiso del paso 2 e inicia sesión: responde igual que el login.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Contraseña cambiada; sesión iniciada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "La contraseña no es válida, o el permiso expiró o ya se usó.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "El permiso para cambiar la contraseña expiró o ya se usó. Empieza de nuevo."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -77,6 +235,90 @@
           "error": {
             "type": "string",
             "example": "invalid login"
+          }
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          }
+        }
+      },
+      "ForgotPasswordResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Te enviamos un código a tu correo"
+          },
+          "demoCode": {
+            "type": "string",
+            "description": "Código de demostración (siempre el mismo).",
+            "example": "12345x"
+          }
+        }
+      },
+      "VerifyResetCodeRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "12345x"
+          }
+        }
+      },
+      "VerifyResetCodeResponse": {
+        "type": "object",
+        "properties": {
+          "resetToken": {
+            "type": "string",
+            "description": "Permiso para cambiar la contraseña (JWT, 10 minutos, un solo uso)."
+          }
+        }
+      },
+      "ResetPasswordRequest": {
+        "type": "object",
+        "required": [
+          "resetToken",
+          "password"
+        ],
+        "properties": {
+          "resetToken": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "example": "nueva-contraseña"
+          }
+        }
+      },
+      "AuthSessionResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT de sesión."
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicUser"
           }
         }
       }

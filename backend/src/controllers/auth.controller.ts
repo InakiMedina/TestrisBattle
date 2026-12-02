@@ -32,3 +32,29 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 export function me(req: Request, res: Response) {
   res.status(200).json({ user: req.user });
 }
+
+export async function forgotPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json(await authService.requestPasswordReset(req.body.email));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function verifyResetCode(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { email, code } = req.body;
+    res.status(200).json(await authService.verifyPasswordResetCode(email, code));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req: Request, res: Response, next: NextFunction) {
+  try {
+    const { resetToken, password } = req.body;
+    res.status(200).json(await authService.resetPassword(resetToken, password));
+  } catch (error) {
+    next(error);
+  }
+}
