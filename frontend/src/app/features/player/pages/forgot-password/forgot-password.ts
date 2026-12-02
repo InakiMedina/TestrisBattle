@@ -142,7 +142,7 @@ export class ForgotPassword {
     });
   }
 
-  // Paso 3: guarda la nueva contraseña y regresa a /login para entrar con ella.
+  // Paso 3: guarda la nueva contraseña, inicia sesión y lleva a práctica.
   protected changePassword(): void {
     if (this.loading()) return;
     if (this.passwordForm.invalid) {
@@ -158,9 +158,9 @@ export class ForgotPassword {
     const code = this.codeForm.controls.code.value.trim();
 
     this.auth.changePassword(this.email(), code, newPassword).subscribe({
-      next: ({ message }) => {
-        this.notifications.info(message);
-        void this.router.navigateByUrl('/login');
+      next: () => {
+        this.notifications.info('Contraseña actualizada.');
+        void this.router.navigateByUrl('/practice');
       },
       error: (error: unknown) => {
         this.loading.set(false);

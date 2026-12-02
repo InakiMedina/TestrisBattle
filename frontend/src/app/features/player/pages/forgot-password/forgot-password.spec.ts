@@ -65,7 +65,7 @@ describe('ForgotPassword', () => {
     expect(el.textContent).toContain('Ese correo no está registrado');
   });
 
-  it('cambia la contraseña y regresa a /login', async () => {
+  it('cambia la contraseña, inicia sesión y va a práctica', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 
     type('#email', 'j@t.test');
@@ -87,9 +87,12 @@ describe('ForgotPassword', () => {
     submit();
     const req = http.expectOne(`${environment.apiUrl}/auth/forgot-password/change`);
     expect(req.request.body).toEqual({ email: 'j@t.test', code: '12345x', newPassword: 'nueva-clave' });
-    req.flush({ message: 'Contraseña actualizada' });
+    req.flush({
+      token: 'session-token',
+      user: { id: '1', username: 'j', email: 'j@t.test', role: 'usuario' },
+    });
 
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(navigate).toHaveBeenCalledWith('/practice');
   });
 
   it('avisa cuando las contraseñas no coinciden', async () => {

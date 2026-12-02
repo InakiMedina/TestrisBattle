@@ -124,14 +124,18 @@ export class AuthService {
     );
   }
 
-  // Paso 3: guarda la nueva contraseña. No inicia sesión: el usuario entra después
-  // desde /login con su nueva contraseña.
-  changePassword(email: string, code: string, newPassword: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(
-      `${environment.apiUrl}/auth/forgot-password/change`,
-      { email, code, newPassword },
-      { context: this.skipUnauthorizedContext() },
-    );
+  // Paso 3: guarda la nueva contraseña e inicia sesión con ella.
+  changePassword(email: string, code: string, newPassword: string): Observable<IAuthUser> {
+    return this.http
+      .post<AuthResponse>(
+        `${environment.apiUrl}/auth/forgot-password/change`,
+        { email, code, newPassword },
+        { context: this.skipUnauthorizedContext() },
+      )
+      .pipe(
+        tap(({ token, user }) => this.startSession(token, user)),
+        map(({ user }) => user),
+      );
   }
 
   // Reemplaza el usuario en memoria con la versión que devolvió el backend

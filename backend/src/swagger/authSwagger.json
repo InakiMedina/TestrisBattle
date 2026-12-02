@@ -163,7 +163,7 @@
           "Autenticación"
         ],
         "summary": "Recuperar contraseña: guardar la nueva contraseña",
-        "description": "Paso 3. Vuelve a revisar el código y guarda la nueva contraseña (8 a 72 bytes). No inicia sesión: el usuario debe entrar con la nueva contraseña.",
+        "description": "Paso 3. Vuelve a revisar el código, guarda la nueva contraseña (8 a 72 bytes) e inicia sesión: responde igual que el login.",
         "requestBody": {
           "required": true,
           "content": {
@@ -176,11 +176,11 @@
         },
         "responses": {
           "200": {
-            "description": "Contraseña actualizada.",
+            "description": "Contraseña actualizada; sesión iniciada.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               }
             }

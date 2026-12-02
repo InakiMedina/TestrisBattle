@@ -73,16 +73,19 @@ export async function verifyPasswordResetCode(email: string, code: string): Prom
   return { message: 'Código correcto' };
 }
 
-// Paso 3: vuelve a revisar el código (no hay sesión entre pasos) y guarda la nueva contraseña.
+// Paso 3: vuelve a revisar el código (no hay sesión entre pasos), guarda la nueva
+// contraseña e inicia sesión: responde igual que el login.
 export async function changeForgottenPassword(
   email: string,
   code: string,
   newPassword: string,
-): Promise<MessageResult> {
+): Promise<AuthResult> {
   const stored = await findUserByEmail(email);
   if (code.trim() !== PASSWORD_RESET_CODE) throw new HttpError(400, WRONG_CODE);
 
   stored.hashPass = await bcrypt.hash(newPassword, userService.SALT_ROUNDS);
   await stored.save();
-  return { message: 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.' };
+
+  const user = toPublicUser(stored);
+  return { token: signToken(user), user };
 }
