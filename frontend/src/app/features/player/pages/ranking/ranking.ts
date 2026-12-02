@@ -1,5 +1,5 @@
 
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -22,9 +22,12 @@ interface RankedPlayer extends RankingPlayer {
   styleUrl: './ranking.scss'
 })
 export class Ranking implements OnInit {
-
+  
   private readonly rankingService = inject(RankingService);
   private readonly auth = inject(AuthService);
+
+  // para detectar cambios
+  private readonly cdr = inject(ChangeDetectorRef);
 
   // Jugadores obtenidos del backend
   jugadores: RankedPlayer[] = [];
@@ -49,7 +52,7 @@ export class Ranking implements OnInit {
 
   cargarRanking(): void {
     const usuarioActual = this.auth.currentUser();
-
+    
     this.rankingService.getRanking().subscribe({
       next: (datos: RankingPlayer[]) => {
 
@@ -67,17 +70,25 @@ export class Ranking implements OnInit {
             esJugadorActual: jugador.id === usuarioActual?.id
           }));
 
-        this.actualizarTopMundial();
-        this.posicionJugador = this.obtenerPosicionJugador();
+          
+          this.actualizarTopMundial();
+          this.posicionJugador = this.obtenerPosicionJugador();
+      
 
         this.cargando = false;
         this.error = '';
+
+        // Notificar a Angular que debe actualizar la vista
+        this.cdr.markForCheck();
       },
 
       error: (error) => {
         console.error('Error al obtener el ranking:', error);
         this.error = 'No se pudo cargar el ranking.';
         this.cargando = false;
+
+        // Notificar a Angular que debe actualizar la vista
+        this.cdr.markForCheck();
       }
     });
   }
