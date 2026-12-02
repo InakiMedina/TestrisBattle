@@ -21,7 +21,7 @@ import {
   type EloScore,
 } from '../services/elo-calculator';
 import { recordFinishedMatch } from '../services/matchRecorder.service';
-import { getPlayerRating } from '../services/playerRating.service';
+import { getPlayerData } from '../services/playerData.service';
 import { recordPowerUse } from '../services/powerUsage.service';
 import { sanitizeBoard } from './board.sanitizer';
 import { pointsToNextPower, rollDice } from './power.rules';
@@ -181,8 +181,14 @@ export class MatchManager {
     // El elo y el mejor puntaje cambian al terminar cada partida: se leen de la
     // base de datos en lugar de usar los que tenía el socket al conectarse.
     // Si la consulta falla, se usan los del socket.
-    const rating = await getPlayerRating(userId);
-    if (rating) socket.data.user = { ...socket.data.user, ...rating };
+    try {
+      const playerData = await getPlayerData(userId);
+      if (playerData) {
+        socket.data.user = { ...socket.data.user, elo: playerData.elo, highScore: playerData.highScore };
+      }
+    } catch (error) {
+      console.error(`[realtime] No se pudo leer el elo del jugador ${userId}:`, error);
+    }
 
     // Mientras se leía la base de datos pudo desconectarse o entrar a una partida.
     if (!this.isOnline(userId)) {

@@ -1,8 +1,7 @@
 import type { IGameRecord } from '@shared/types/history.types';
 import type { EloRatingChange, MatchEndReason, PlayerStats } from '@shared/types/realtime.types';
 import { addGameToHistory } from '../models/history.model';
-import { User } from '../models/user.model';
-import { getLeagueNameByElo } from './league';
+import { updatePlayer } from './playerUpdate.service';
 
 // Guarda en MongoDB el resultado de una partida 1 vs 1 terminada:
 // - un registro en el historial de cada jugador (desde su punto de vista), y
@@ -56,14 +55,7 @@ async function savePlayer(
   opponent: FinishedMatchPlayer,
 ): Promise<void> {
   await addGameToHistory(player.id, buildGameRecord(match, player, opponent));
-  await User.updateOne(
-    { _id: player.id },
-    {
-      $set: { elo: player.elo.after, league: getLeagueNameByElo(player.elo.after) },
-      $inc: { 'stats.games_played': 1, 'stats.lines_destroyed': player.stats.lines },
-      $max: { 'stats.highest_score_rank': player.stats.score },
-    },
-  );
+  await updatePlayer(player.id, { elo: player.elo, stats: player.stats });
 }
 
 // Nunca lanza: si algo falla, la partida ya terminó para los jugadores y el

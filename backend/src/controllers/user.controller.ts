@@ -2,6 +2,9 @@ import type { NextFunction, Request, Response } from 'express';
 import * as userService from '../services/user.services';
 import type { UpdateUserInput } from '../services/user.services';
 import { normalizeUsername } from '../utils/username';
+import { updatePlayer } from '../services/playerUpdate.service';
+import { getPlayerData } from '../services/playerData.service';
+import { HttpError } from '../types/httpError';
 
 export async function getUsers(req: Request, res: Response, next: NextFunction) {
   try {
@@ -26,6 +29,16 @@ export async function getRanking(req: Request, res: Response, next: NextFunction
 export async function getUserById(req: Request, res: Response, next: NextFunction) {
   try {
     res.json(await userService.getUserById(String(req.params.id)));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getPracticeHighscore(req: Request, res: Response, next: NextFunction) {
+  try {
+    const playerData = await getPlayerData(String(req.params.id));
+    if (!playerData) throw new HttpError(404, 'Usuario no encontrado');
+    res.json({ practiceHighScore: playerData.practiceHighScore });
   } catch (error) {
     next(error);
   }
@@ -61,6 +74,27 @@ export async function deleteUser(req: Request, res: Response, next: NextFunction
   try {
     await userService.deleteUser(String(req.params.id), req.user!.id);
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function newPracticeHighscore(req: Request, res: Response, next: NextFunction) {
+  try {
+    const score = req.body?.score;
+    if (typeof score !== 'number' || !Number.isSafeInteger(score) || score < 0) {
+      throw new HttpError(400, 'Practice score must be a non-negative integer');
+    }
+
+    const userId = String(req.params.id);
+    const playerData = await getPlayerData(userId);
+    if (!playerData) throw new HttpError(404, 'Usuario no encontrado');
+
+    const practiceHighScore = score > playerData.practiceHighScore
+      ? await updatePlayer(userId, { practiceHighScore: score })
+      : playerData.practiceHighScore;
+
+    res.json({ practiceHighScore });
   } catch (error) {
     next(error);
   }
