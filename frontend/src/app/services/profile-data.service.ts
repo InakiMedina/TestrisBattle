@@ -1,6 +1,7 @@
+
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, shareReplay, switchMap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth/auth.service';
@@ -36,7 +37,28 @@ export class ProfileDataService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
+  private matchesRequest?: Observable<ProfileMatch[]>;
+
+  loadAll(): Observable<ProfileMatch[]> {
+    if (!this.matchesRequest) {
+      this.matchesRequest = this.auth.refreshCurrentUser().pipe(
+        switchMap(() => this.fetchMatches()),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
+    }
+
+    return this.matchesRequest;
+  }
+
   getMatches(): Observable<ProfileMatch[]> {
+    return this.matchesRequest ?? this.fetchMatches();
+  }
+
+  clearCache(): void {
+    this.matchesRequest = undefined;
+  }
+
+  private fetchMatches(): Observable<ProfileMatch[]> {
     const user = this.auth.currentUser();
 
     if (!user) {
