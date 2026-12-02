@@ -26,6 +26,7 @@
       <phaser-game
         (statsChange)="reportStats($event)"
         (nextChange)="nextPieces.set($event)"
+        (gameOver)="completeGame($event)"
       />
       <!--<img
         src="/elements/tetris-game.png"

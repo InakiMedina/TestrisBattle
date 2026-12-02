@@ -15,8 +15,10 @@ const router = Router();
 router.get('/', requireRole('admin'), controller.getUsers);
 router.get('/ranking', controller.getRanking); // define la url y el metodo http para ranking
 router.get('/:id', requireSelfOrAdmin, validateObjectId, controller.getUserById);
+router.get('/:id/practiceTopScore', requireSelf, validateObjectId, controller.getPracticeHighscore);
 router.patch('/:id', requireSelfOrAdmin, validateObjectId, validateUpdateUser, controller.updateUser);
 router.patch('/:id/password', requireSelf, validateObjectId, validateChangePassword, controller.changePassword);
+router.patch('/:id/practiceTopScore', requireSelf, validateObjectId, controller.newPracticeHighscore);
 router.delete('/:id', requireRole('admin'), validateObjectId, controller.deleteUser);
 
 // Archivos del usuario en S3 (foto de perfil y fondos personalizados)
