@@ -3,6 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { getFormErrorMessage } from '../../../../core/http/http-error.util';
+import { ProfileDataService } from '../../../../services/profile-data.service';
+
 
 type LoginField = 'email' | 'password';
 
@@ -17,6 +19,8 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  private readonly profileData = inject(ProfileDataService);
 
   protected readonly form = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -44,7 +48,10 @@ export class Login {
 
     this.auth.login({ email: email.trim(), password }).subscribe({
       next: () => {
-        void this.router.navigateByUrl(this.returnUrl());
+        this.profileData.loadAll().subscribe({
+          next: () => void this.router.navigateByUrl(this.returnUrl()),
+          error: () => void this.router.navigateByUrl(this.returnUrl()),
+        });
       },
       error: (error: unknown) => {
         this.loading.set(false);

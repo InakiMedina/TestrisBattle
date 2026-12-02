@@ -18,14 +18,14 @@
   display: flex;
   justify-content: right;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 15px;
 
   button {
     padding: 6px 20px;
     color: #d9d6e7aa;
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
+    border: 3px solid transparent;
+    border-radius: 9px 9px 0 0;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -118,8 +118,8 @@
   object-fit: contain;
 
   &.primer-lugar {
-    width: 55px;
-    height: 55px;
+    width: 70px;
+    height: 70px;
   }
 }
 
@@ -237,3 +237,47 @@
     font-size: 7px;
   }
 }
+
+.ranking-tabs {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: -1px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #D79B00;
+    border-radius: 2px;
+  }
+
+  button {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* Contenedor del historial: lista flexible y paginación abajo */
+.stats-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.historial-header {
+  flex-shrink: 0;
+}
+
+.historial-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
