@@ -29,6 +29,7 @@ export class Practice {
     return {
       username: user?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: gameStats.score,
+      level: gameStats.level,
       elo: user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: gameStats.lines,
       highScore: user?.stats.highest_score_solo ?? EMPTY_GAME_DATA_STATS.highScore,

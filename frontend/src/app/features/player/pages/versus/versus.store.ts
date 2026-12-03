@@ -88,6 +88,7 @@ export class VersusStore {
     return {
       username: player?.username ?? user?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats.score,
+      level: stats.level,
       elo: this.finalElo(player) ?? player?.elo ?? user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats.lines,
       // Si el score supera el récord, el récord sube en vivo.
@@ -112,6 +113,7 @@ export class VersusStore {
     return {
       username: opponent?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats?.score ?? EMPTY_GAME_DATA_STATS.score,
+      level: stats?.level ?? EMPTY_GAME_DATA_STATS.level,
       elo: this.finalElo(opponent) ?? opponent?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats?.lines ?? EMPTY_GAME_DATA_STATS.lines,
       highScore: Math.max(

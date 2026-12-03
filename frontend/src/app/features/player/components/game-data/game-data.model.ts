@@ -5,6 +5,7 @@ export { POINTS_REQUIRED_FOR_POWER };
 export interface GameDataStats {
   username: string;
   score: number;
+  level: number;
   elo: number;
   lines: number;
   highScore: number;
@@ -14,6 +15,7 @@ export interface GameDataStats {
 export const EMPTY_GAME_DATA_STATS: GameDataStats = {
   username: '',
   score: 0,
+  level: 0,
   elo: 1000,
   lines: 0,
   highScore: 0,

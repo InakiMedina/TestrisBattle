@@ -26,10 +26,11 @@ describe('GameData', () => {
     expect(root.textContent).toContain('1000');
   });
 
-  it('shows the provided username, elo, and high score', () => {
+  it('shows the provided username, level, elo, and high score', () => {
     fixture.componentRef.setInput('stats', {
       ...EMPTY_GAME_DATA_STATS,
       username: 'Player One',
+      level: 3,
       elo: 1250,
       highScore: 4000,
     });
@@ -37,6 +38,9 @@ describe('GameData', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('h3')?.textContent?.trim()).toBe('Player One');
+    const level = [...root.querySelectorAll('.score-stat')]
+      .find((stat) => stat.textContent?.includes('Level'));
+    expect(level?.querySelector('strong')?.textContent?.trim()).toBe('3');
     expect(root.textContent).toContain('1250');
     expect(root.textContent).toContain('4000');
   });
@@ -84,6 +88,17 @@ describe('GameData', () => {
     const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
       .find((stat) => stat.textContent?.includes('Lines'));
     expect(lines?.querySelector('strong')?.textContent?.trim()).toBe('1');
+  });
+
+  it('actualiza el nivel cuando cambian las estadísticas', () => {
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, level: 1 });
+    fixture.detectChanges();
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, level: 2 });
+    fixture.detectChanges();
+
+    const level = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
+      .find((stat) => stat.textContent?.includes('Level'));
+    expect(level?.querySelector('strong')?.textContent?.trim()).toBe('2');
   });
 
   it('la constante de puntos para el dado es 1500', () => {
