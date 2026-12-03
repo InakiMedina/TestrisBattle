@@ -1,9 +1,7 @@
 export const SQUARE_SIZE = 34;
 
-/** Filas libres arriba del tablero, donde se muestra el puntaje (solo en práctica). */
-export const HEADER_ROWS = 4;
-
 import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+import type { PowerId } from '@shared/types/user.types';
 
 /**
  * Modo en el que arranca el juego:
@@ -15,11 +13,10 @@ import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
 export type GameMode = 'practice' | 'versus' | 'spectator';
 
 /**
- * Filas de encabezado (Score, Level y Lines) según el modo. En 1 vs 1 no hay
- * encabezado: esos datos ya están en el panel lateral y así el tablero es más grande.
+ * No se reservan filas para un encabezado: las estadísticas se muestran en Angular.
  */
-export function headerRowsFor(mode: GameMode): number {
-  return mode === 'practice' ? HEADER_ROWS : 0;
+export function headerRowsFor(_mode: GameMode): number {
+  return 0;
 }
 
 /** Lo que dibuja el modo 'spectator'. */
@@ -28,6 +25,11 @@ export interface SpectatorState {
   stats: PlayerStats;
   /** El rival llenó su tablero. */
   finished: boolean;
+}
+
+export interface PowerResolution {
+  power: PowerId;
+  actionId: number | null;
 }
 
 /** Claves del registry de Phaser que Angular escribe para configurar el juego. */
@@ -55,4 +57,6 @@ export const GAME_EVENTS = {
   powerRequest: 'tetris:power-request',
   /** (Angular → escena) El rival lanzó un poder contra este tablero. */
   applyPower: 'tetris:apply-power',
+  /** (Escena → Angular) El poder terminó de aplicarse al tablero. */
+  powerResolved: 'tetris:power-resolved',
 } as const;

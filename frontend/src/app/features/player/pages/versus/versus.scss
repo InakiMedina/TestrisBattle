@@ -315,23 +315,6 @@
   font-weight: 700;
 }
 
-.result--won {
-  color: #52e6a5;
-}
-
-.result--lost {
-  color: #ff4545;
-}
-
-.result-elo {
-  margin: 0;
-  color: #f7d35c;
-  font-size: clamp(11px, 0.95vw, 15px);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.result-detail,
 .panel-hint,
 .rival-detail {
   margin: 0;

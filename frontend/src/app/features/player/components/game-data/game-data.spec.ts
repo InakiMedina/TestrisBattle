@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ALL_POWERS } from '../../data/player-powers';
 import { GameData } from './game-data';
 import { EMPTY_GAME_DATA_STATS, POINTS_REQUIRED_FOR_POWER } from './game-data.model';
 
@@ -15,6 +16,8 @@ describe('GameData', () => {
 
   afterEach(() => {
     fixture.destroy();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('uses zeroed defaults with the default elo and power threshold', () => {
@@ -26,10 +29,11 @@ describe('GameData', () => {
     expect(root.textContent).toContain('1000');
   });
 
-  it('shows the provided username, elo, and high score', () => {
+  it('shows the provided username, level, elo, and high score', () => {
     fixture.componentRef.setInput('stats', {
       ...EMPTY_GAME_DATA_STATS,
       username: 'Player One',
+      level: 3,
       elo: 1250,
       highScore: 4000,
     });
@@ -37,6 +41,9 @@ describe('GameData', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('h3')?.textContent?.trim()).toBe('Player One');
+    const level = [...root.querySelectorAll('.score-stat')]
+      .find((stat) => stat.textContent?.includes('Level'));
+    expect(level?.querySelector('strong')?.textContent?.trim()).toBe('3');
     expect(root.textContent).toContain('1250');
     expect(root.textContent).toContain('4000');
   });
@@ -75,6 +82,64 @@ describe('GameData', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.dice-button')).toBeNull();
   });
 
+  it('practice auto-rolls a random power when its points reach zero without a button', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    fixture.componentRef.setInput('mode', 'practice');
+    fixture.componentRef.setInput('powers', ALL_POWERS);
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 1 });
+    const powerRolled = vi.fn();
+    fixture.componentInstance.powerRolled.subscribe(powerRolled);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.dice-face')).not.toBeNull();
+    expect(root.querySelector('.random-power')).not.toBeNull();
+    expect(root.querySelector('.unknown-power')).toBeNull();
+    expect(root.querySelector('.dice-button')).toBeNull();
+
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
+    fixture.detectChanges();
+    expect(root.querySelector('.dice-face.rolling')).not.toBeNull();
+    expect(root.querySelector('.random-power img')).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(900);
+    fixture.detectChanges();
+    expect(root.querySelector('.dice-face.rolling')).toBeNull();
+    expect(root.querySelector('.random-power img')?.getAttribute('src')).toBe(ALL_POWERS[0].image);
+    expect(root.querySelector('.unknown-power')).toBeNull();
+    expect(powerRolled).toHaveBeenCalledWith(ALL_POWERS[0].id);
+
+    fixture.componentRef.setInput('stats', {
+      ...EMPTY_GAME_DATA_STATS,
+      pointsToNextPower: 0,
+      score: 1600,
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('.random-power img')).not.toBeNull();
+    expect(root.querySelector('.dice-face.rolling')).toBeNull();
+  });
+
+  it('cancels a Practice roll when the game ends during its animation', async () => {
+    vi.useFakeTimers();
+    fixture.componentRef.setInput('mode', 'practice');
+    fixture.componentRef.setInput('powers', ALL_POWERS);
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
+    const powerRolled = vi.fn();
+    fixture.componentInstance.powerRolled.subscribe(powerRolled);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dice-face.rolling')).not.toBeNull();
+
+    fixture.componentRef.setInput('gameOver', true);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(900);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dice-face.rolling')).toBeNull();
+    expect(powerRolled).not.toHaveBeenCalled();
+  });
+
   it('actualiza las líneas cuando cambian las estadísticas', () => {
     fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, lines: 0 });
     fixture.detectChanges();
@@ -84,6 +149,17 @@ describe('GameData', () => {
     const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
       .find((stat) => stat.textContent?.includes('Lines'));
     expect(lines?.querySelector('strong')?.textContent?.trim()).toBe('1');
+  });
+
+  it('actualiza el nivel cuando cambian las estadísticas', () => {
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, level: 1 });
+    fixture.detectChanges();
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, level: 2 });
+    fixture.detectChanges();
+
+    const level = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.score-stat')]
+      .find((stat) => stat.textContent?.includes('Level'));
+    expect(level?.querySelector('strong')?.textContent?.trim()).toBe('2');
   });
 
   it('la constante de puntos para el dado es 1500', () => {

@@ -25,6 +25,7 @@ import {
   POINTS_REQUIRED_FOR_POWER,
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
+import type { VersusGameOverResult } from '../../components/game-over/game-over';
 import { SendThrottle } from './send-throttle';
 import { ALL_POWERS } from '../../data/player-powers';
 
@@ -88,6 +89,7 @@ export class VersusStore {
     return {
       username: player?.username ?? user?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats.score,
+      level: stats.level,
       elo: this.finalElo(player) ?? player?.elo ?? user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats.lines,
       // Si el score supera el récord, el récord sube en vivo.
@@ -112,6 +114,7 @@ export class VersusStore {
     return {
       username: opponent?.username ?? EMPTY_GAME_DATA_STATS.username,
       score: stats?.score ?? EMPTY_GAME_DATA_STATS.score,
+      level: stats?.level ?? EMPTY_GAME_DATA_STATS.level,
       elo: this.finalElo(opponent) ?? opponent?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: stats?.lines ?? EMPTY_GAME_DATA_STATS.lines,
       highScore: Math.max(
@@ -152,7 +155,7 @@ export class VersusStore {
     return phase === 'countdown' || phase === 'playing' || phase === 'finished';
   });
   readonly isPlaying = computed(() => this.phase() === 'playing' && this.countdownState() === null);
-  readonly result = computed(() => {
+  readonly result = computed<VersusGameOverResult | null>(() => {
     const match = this.matchState();
     if (!match?.result) return null;
     const { winnerId, reason } = match.result;
@@ -163,7 +166,7 @@ export class VersusStore {
       outcome: winnerId === null ? 'cancelled' : winnerId === match.you.id ? 'won' : 'lost',
       youElo,
       opponentElo,
-    } as const;
+    };
   });
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;

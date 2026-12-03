@@ -1,0 +1,35 @@
+<div class="board-overlay" role="status">
+  @if (mode() === 'practice') {
+    <p class="result">Game Over</p>
+    <p class="result-detail">Score: {{ score() }}</p>
+    <button class="action-button" type="button" (click)="closed.emit()">
+      Volver al menú
+    </button>
+  } @else if (result(); as gameResult) {
+    <p class="result result--{{ gameResult.outcome }}">
+      @switch (gameResult.outcome) {
+        @case ('won') { ¡Ganaste! }
+        @case ('lost') { Perdiste }
+        @default { Partida cancelada }
+      }
+    </p>
+    <p class="result-elo">
+      {{ playerName() }} {{ gameResult.youElo.after }}
+      ({{ gameResult.youElo.change > 0 ? '+' : '' }}{{ gameResult.youElo.change }})
+      —
+      {{ opponentName() }} {{ gameResult.opponentElo.after }}
+      ({{ gameResult.opponentElo.change > 0 ? '+' : '' }}{{ gameResult.opponentElo.change }})
+    </p>
+    <p class="result-detail">
+      @if (gameResult.reason === 'forfeit') {
+        <br />Opponente se riendo<br />
+      } @else if (gameResult.reason === 'disconnected') {
+        <br />Oponente se desconecto<br />
+      }
+      Tú {{ score() }} — {{ opponentScore() }} {{ opponentName() }}
+    </p>
+    <button class="action-button" type="button" (click)="closed.emit()">
+      Volver
+    </button>
+  }
+</div>

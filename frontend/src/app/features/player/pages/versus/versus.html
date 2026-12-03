@@ -7,6 +7,7 @@
       mode="player"
       [stats]="store.myStats()"
       [powers]="powers"
+      [gameOver]="store.phase() === 'finished' || !!store.me()?.finished"
       [canRoll]="store.canRoll()"
       [rolling]="store.rolling()"
       [roll]="store.me()?.lastRoll ?? null"
@@ -44,33 +45,15 @@
         }
 
         @if (store.result(); as result) {
-          <div class="board-overlay" role="status">
-            <p class="result result--{{ result.outcome }}">
-              @switch (result.outcome) {
-                @case ('won') { ¡Ganaste! }
-                @case ('lost') { Perdiste }
-                @default { Partida cancelada }
-              }
-            </p>
-            <p class="result-elo">
-              {{ store.me()?.username }} {{ result.youElo.after }}
-              ({{ result.youElo.change > 0 ? '+' : '' }}{{ result.youElo.change }})
-              —
-              {{ store.opponent()?.username }} {{ result.opponentElo.after }}
-              ({{ result.opponentElo.change > 0 ? '+' : '' }}{{ result.opponentElo.change }})
-            </p>
-            <p class="result-detail">
-              @if (result.reason === 'forfeit') {
-                <br />Opponente se riendo<br />
-              } @else if (result.reason === 'disconnected') {
-                <br />Oponente se desconecto<br />
-              }
-              Tú {{ store.myStats().score }} — {{ store.opponentStats().score }} {{ store.opponent()?.username }}
-            </p>
-            <button class="action-button" type="button" (click)="store.closeResult()">
-              Volver
-            </button>
-          </div>
+          <app-game-over
+            mode="versus"
+            [result]="result"
+            [score]="store.myStats().score"
+            [playerName]="store.me()?.username ?? ''"
+            [opponentName]="store.opponent()?.username ?? ''"
+            [opponentScore]="store.opponentStats().score"
+            (closed)="store.closeResult()"
+          />
         } @else if (store.me()?.finished) {
           <div class="board-overlay">
             <p class="result">Tablero lleno</p>
@@ -212,6 +195,7 @@
       mode="opponent"
       [stats]="store.opponentStats()"
       [powers]="powers"
+      [gameOver]="store.phase() === 'finished' || !!store.opponent()?.finished"
       [roll]="store.opponent()?.lastRoll ?? null"
     />
     <app-next-pieces

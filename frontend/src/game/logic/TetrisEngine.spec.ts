@@ -7,10 +7,17 @@ import {
   ROWS,
   TetrisEngine,
   chaosRowsForHeight,
+  gravityInterval,
   type Cell,
 } from './TetrisEngine';
 
 describe('TetrisEngine', () => {
+  it('reduce el intervalo de caída usando la fórmula por nivel', () => {
+    expect(gravityInterval(0)).toBe(725);
+    expect(gravityInterval(1)).toBe(617.25);
+    expect(gravityInterval(2)).toBeCloseTo(525.8125);
+  });
+
   it('muestra 5 próximas piezas', () => {
     expect(PREVIEW_SIZE).toBe(5);
     expect(new TetrisEngine().nextPieces).toHaveLength(5);
@@ -37,7 +44,7 @@ describe('TetrisEngine', () => {
   it('advance() avanza igual que muchos pasos cortos', () => {
     const engine = new TetrisEngine();
     const start = engine.current!.y;
-    engine.advance(2000); // nivel 0: una fila cada 800 ms
+    engine.advance(2000); // nivel 0: una fila cada 725 ms
     expect(engine.current!.y).toBe(start + 2);
   });
 });
@@ -60,6 +67,19 @@ function fillRows(engine: TetrisEngine, rows: number): void {
 const filledCells = (row: Cell[]) => row.filter((cell) => cell !== null).length;
 
 describe('TetrisEngine: poderes', () => {
+  it('distinguishes immediate powers from powers resolved after locking', () => {
+    const engine = engineWithO();
+
+    expect(engine.applyPower('push')).toBe(false);
+    expect(engine.applyPower('gravity-plus')).toBe(true);
+    expect(engine.takeResolvedPowers()).toEqual([]);
+
+    engine.hardDrop();
+
+    expect(engine.takeResolvedPowers()).toEqual(['gravity-plus']);
+    expect(engine.takeResolvedPowers()).toEqual([]);
+  });
+
   it('Push mueve la pieza que cae hasta el borde izquierdo o derecho', () => {
     const left = engineWithO(0.1);
     left.applyPower('push');
@@ -119,7 +139,7 @@ describe('TetrisEngine: poderes', () => {
     engine.hardDrop();
 
     const y = engine.current!.y;
-    engine.advance(800); // nivel 0: normalmente 1 fila cada 800 ms
+    engine.advance(800); // nivel 0: normalmente 1 fila cada 725 ms
     expect(engine.current!.y - y).toBe(5);
   });
 

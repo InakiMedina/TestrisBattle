@@ -1,6 +1,7 @@
 import { Component, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { PlayerStats } from '@shared/types/realtime.types';
+import type { PowerResolution } from '../../../../../game/constants';
 import { of } from 'rxjs';
 import type { PieceType } from '../../../../../game/logic/piece-data';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -13,6 +14,7 @@ class PhaserGameStub {
   readonly statsChange = output<PlayerStats>();
   readonly nextChange = output<PieceType[]>();
   readonly gameOver = output<PlayerStats>();
+  readonly powerResolved = output<PowerResolution>();
 }
 
 function stubCanvasContext(): void {
@@ -80,5 +82,16 @@ describe('Practice', () => {
     component.completeGame({ score: 3000, level: 1, lines: 6 });
     expect(userProfile.updatePracticeHighScore).toHaveBeenCalledWith(3000);
     expect(component.stats().highScore).toBe(5000);
+  });
+
+  it('updates the high score and clears the active power when the game ends', () => {
+    component.activePowerId.set('push');
+
+    component.reportGameOver({ score: 5000, level: 2, lines: 12 });
+
+    expect(userProfile.updatePracticeHighScore).toHaveBeenCalledWith(5000);
+    expect(component.stats().highScore).toBe(5000);
+    expect(component.activePowerId()).toBeNull();
+    expect(component.gameOverVisible()).toBe(true);
   });
 });

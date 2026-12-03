@@ -8,6 +8,8 @@
       mode="practice"
       [stats]="stats()"
       [powers]="todosLosPoderes"
+      [gameOver]="gameOverVisible()"
+      (powerRolled)="onPracticePowerRolled($event)"
     />
 
     <!-- Próximas piezas -->
@@ -24,10 +26,19 @@
 
     <div class="game-board">
       <phaser-game
+        #practiceGame
         (statsChange)="reportStats($event)"
         (nextChange)="nextPieces.set($event)"
-        (gameOver)="completeGame($event)"
+        (powerResolved)="reportPowerResolved($event)"
+        (gameOver)="reportGameOver($event)"
       />
+      @if (gameOverVisible()) {
+        <app-game-over
+          mode="practice"
+          [score]="stats().score"
+          (closed)="returnToMenu()"
+        />
+      }
       <!--<img
         src="/elements/tetris-game.png"
         alt="Tablero de Tetris"
@@ -101,7 +112,7 @@
 
             <article class="power-item left-power">
 
-              <div class="power-card">
+              <div class="power-card" [class.active]="poder.id === activePowerId()">
                 <img
                   [src]="poder.image"
                   [alt]="poder.name"
@@ -126,7 +137,7 @@
 
               <p>{{ poder.description }}</p>
 
-              <div class="power-card">
+              <div class="power-card" [class.active]="poder.id === activePowerId()">
                 <img
                   [src]="poder.image"
                   [alt]="poder.name"

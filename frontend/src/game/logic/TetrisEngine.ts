@@ -47,7 +47,8 @@ function rotateMatrix(matrix: PieceMatrix): PieceMatrix {
 
 /** Milisegundos entre cada caída automática según el nivel. */
 export function gravityInterval(level: number): number {
-  return Math.max(80, 800 - level * 70);
+  //return Math.max(80, 800 - level * 70);
+  return 725 * 0.85 ** level + level;
 }
 
 export class TetrisEngine {
@@ -65,6 +66,8 @@ export class TetrisEngine {
 
   /** Poderes del rival que esperan a que el jugador fije su pieza (uno por pieza). */
   private readonly pendingPowers: AfterLockPower[] = [];
+  /** Poderes diferidos cuyo efecto ya se aplicó y aún no notificó la escena. */
+  private readonly resolvedPowers: AfterLockPower[] = [];
   /** Gravity -: la pieza actual no puede bajar ni dejarse caer. */
   private dropsDisabled = false;
   /** Gravity +: la pieza actual cae más rápido. */
@@ -153,23 +156,29 @@ export class TetrisEngine {
   }
 
   /**
-   * Aplica un poder que lanzó el rival.
+   * Aplica un poder al tablero actual.
    * - Push y Shuffle: de inmediato.
    * - Block, Gravity -, Gravity + y Chaos: cuando el jugador fija su pieza
    *   actual, uno por cada pieza que fije.
    */
-  applyPower(power: PowerId): void {
-    if (this.isOver) return;
+  applyPower(power: PowerId): boolean {
+    if (this.isOver) return false;
     switch (power) {
       case 'push':
         this.pushToWall(this.random() < 0.5 ? -1 : 1);
-        break;
+        return false;
       case 'shuffle':
         this.shuffleNext();
-        break;
+        return false;
       default:
         this.pendingPowers.push(power);
+        return true;
     }
+  }
+
+  /** Drena los poderes diferidos que terminaron de aplicarse. */
+  takeResolvedPowers(): AfterLockPower[] {
+    return this.resolvedPowers.splice(0);
   }
 
   /** Push: mueve la pieza que cae hasta el borde izquierdo (-1) o derecho (1). */
@@ -284,12 +293,19 @@ export class TetrisEngine {
 
     // Un poder pendiente del rival por cada pieza fijada.
     const power = this.pendingPowers.shift();
-    if (power === 'block' && !this.placeRandomPiece()) return this.endGame();
-    if (power === 'chaos' && !this.addChaosRows()) return this.endGame();
+    if (power === 'block' && !this.placeRandomPiece()) {
+      this.resolvedPowers.push(power);
+      return this.endGame();
+    }
+    if (power === 'chaos' && !this.addChaosRows()) {
+      this.resolvedPowers.push(power);
+      return this.endGame();
+    }
 
     this.spawn();
     if (power === 'gravity-minus') this.dropsDisabled = true;
     if (power === 'gravity-plus') this.gravityFactor = GRAVITY_PLUS_FACTOR;
+    if (power) this.resolvedPowers.push(power);
   }
 
   private countFullRows(): number {

@@ -14,7 +14,13 @@ import type { BoardSnapshot, PlayerStats } from "@shared/types/realtime.types";
 import type { PowerId } from "@shared/types/user.types";
 import StartGame from "../game/main";
 import { EventBus } from "../game/EventBus";
-import { GAME_EVENTS, REGISTRY, type GameMode, type SpectatorState } from "../game/constants";
+import {
+    GAME_EVENTS,
+    REGISTRY,
+    type GameMode,
+    type PowerResolution,
+    type SpectatorState,
+} from "../game/constants";
 import type { PieceType } from "../game/logic/TetrisEngine";
 
 let nextInstanceId = 0;
@@ -52,6 +58,7 @@ export class PhaserGame
     readonly nextChange = output<PieceType[]>();
     readonly gameOver = output<PlayerStats>();
     readonly boardChange = output<BoardSnapshot>();
+    readonly powerResolved = output<PowerResolution>();
     /** Se presionó la tecla Q para lanzar el dado (solo en 'versus'). */
     readonly powerRequest = output<void>();
 
@@ -78,10 +85,15 @@ export class PhaserGame
         }
     };
 
-    /** Aplica a este tablero un poder que lanzó el rival (solo en 'versus'). */
-    applyPower (power: PowerId)
+    /** Aplica un poder a este tablero. */
+    applyPower (power: PowerId, actionId: number | null = null)
     {
-        this.game?.events.emit(GAME_EVENTS.applyPower, power);
+        this.game?.events.emit(GAME_EVENTS.applyPower, { power, actionId } satisfies PowerResolution);
+    }
+
+    showMainMenu ()
+    {
+        this.scene?.scene.start('MainMenu');
     }
 
     constructor ()
@@ -103,6 +115,8 @@ export class PhaserGame
             this.game.events.on(GAME_EVENTS.over, (stats: PlayerStats) => this.gameOver.emit(stats));
             this.game.events.on(GAME_EVENTS.board, (board: BoardSnapshot) => this.boardChange.emit(board));
             this.game.events.on(GAME_EVENTS.powerRequest, () => this.powerRequest.emit());
+            this.game.events.on(GAME_EVENTS.powerResolved, (resolution: PowerResolution) =>
+                this.powerResolved.emit(resolution));
         });
 
         // Pasa a Phaser los cambios de `running` (inicio y fin de la partida en 1 vs 1).

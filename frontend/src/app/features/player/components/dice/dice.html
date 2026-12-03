@@ -1,50 +1,48 @@
-@if (opponent()) {
-  <!-- Dado del rival: solo muestra su último resultado, no se puede lanzar -->
-  <div class="opponent-content">
-    <div class="dice">
-      <img
-        [src]="'/dice/' + (roll()?.face ?? 'none') + '.png'"
-        [alt]="roll() ? 'Dado del rival: ' + roll()!.face : 'El rival aún no lanza el dado'"
-      />
-    </div>
-    <div class="random-power">
-      @if (power(); as power) {
-        <img [src]="power.image" [alt]="'Poder del rival: ' + power.name" [title]="power.name" />
-      } @else {
-        <img src="/power/none.png" alt="El rival aún no usa poderes" />
-      }
-    </div>
-  </div>
-} @else {
+<div class="dice-stack">
   <div class="dice">
     <div
       class="dice-face"
-      [class.ready]="canRoll()"
+      [class.ready]="!opponent() && !gameOver() && canRoll()"
       [class.rolling]="rolling()"
       role="img"
-      [attr.aria-label]="face() ? 'Resultado de tu dado: ' + face() : 'Aún no lanzas el dado'"
+      [attr.aria-label]="
+        gameOver()
+          ? 'Dado no disponible: partida terminada'
+          : opponent()
+            ? (face() ? 'Resultado del dado del rival: ' + face() : 'El rival aún no lanza el dado')
+            : (face() ? 'Resultado de tu dado: ' + face() : 'Aún no lanzas el dado')
+      "
     >
-      @for (position of pipPositions; track position) {
-        <span class="pip" [class.active]="face() > 0 && hasPip(position)"></span>
+      @if (gameOver() || (!rolling() && !roll())) {
+        <span class="unknown-die">?</span>
+      } @else {
+        @for (position of pipPositions; track position) {
+          <span class="pip" [class.active]="face() > 0 && hasPip(position)"></span>
+        }
       }
     </div>
   </div>
-  <button
-    class="dice-button"
-    type="button"
-    title="También con la tecla Q"
-    (click)="requestRoll()"
-    [class.ready]="canRoll()"
-    [disabled]="rolling() || !canRoll()"
-  >
-    {{ rolling() ? 'Lanzando...' : 'Lanzar dado (Q)' }}
-  </button>
+
+  @if (showRollButton() && !opponent() && !gameOver()) {
+    <button
+      class="dice-button"
+      type="button"
+      title="También con la tecla Q"
+      (click)="requestRoll()"
+      [class.ready]="canRoll()"
+      [disabled]="rolling() || !canRoll()"
+    >
+      {{ rolling() ? 'Lanzando...' : 'Lanzar dado (Q)' }}
+    </button>
+  }
 
   <div class="random-power">
     @if (power(); as power) {
-      <img [src]="power.image" [alt]="power.name" [title]="power.name" />
-    } @else {
-      <span class="unknown-power" aria-label="Poder por descubrir">?</span>
+      <img
+        [src]="power.image"
+        [alt]="opponent() ? 'Poder del rival: ' + power.name : power.name"
+        [title]="power.name"
+      />
     }
   </div>
-}
+</div>

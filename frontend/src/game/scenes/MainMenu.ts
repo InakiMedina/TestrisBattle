@@ -17,16 +17,13 @@ export class MainMenu extends Scene
 
     create ()
     {
-        const surfaceBackground = getComputedStyle(document.documentElement)
-            .getPropertyValue('--app-surface-background')
-            .trim();
-        this.cameras.main.setBackgroundColor(surfaceBackground);
+        this.cameras.main.setBackgroundColor('rgba(0, 0, 0, 0)');
 
         // this.background = this.add.image(500, 646, 'background');
 
-        this.logo = this.add.image(175, 125, 'logo').setDepth(100).setDisplaySize(200, 150);
+        this.logo = this.add.image(175, 125, 'logo').setDepth(100).setScale(0.5);
 
-        this.playButton = new CustomeButton(this, 175, 300, 200, 100, "Play", () => {
+        this.playButton = new CustomeButton(this, 175, 300, 150, 80, "Play", () => {
             this.scene.start("Game")
         })
 

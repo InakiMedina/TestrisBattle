@@ -7,6 +7,11 @@
   </div>
 
   <div class="score-stat">
+    <span>Level:</span>
+    <strong>{{ stats().level }}</strong>
+  </div>
+
+  <div class="score-stat">
     <span>Elo:</span>
     <strong>{{ stats().elo }}</strong>
   </div>
@@ -26,15 +31,15 @@
     {{ stats().pointsToNextPower }}
   </div>
 
-  @if (mode() !== 'practice') {
-    <app-dice
-      [opponent]="mode() === 'opponent'"
-      [powers]="powers()"
-      [canRoll]="mode() === 'player' && canRoll()"
-      [rolling]="rolling()"
-      [roll]="roll()"
-      [class.opponent]="mode() === 'opponent'"
-      (rollRequested)="rollRequested.emit()"
-    />
-  }
+  <app-dice
+    [opponent]="mode() === 'opponent'"
+    [showRollButton]="mode() === 'player' && !gameOver()"
+    [powers]="powers()"
+    [canRoll]="mode() === 'player' && !gameOver() && canRoll()"
+    [rolling]="isRolling()"
+    [roll]="displayedRoll()"
+    [gameOver]="gameOver()"
+    [class.display-only]="mode() !== 'player'"
+    (rollRequested)="rollRequested.emit()"
+  />
 </section>
