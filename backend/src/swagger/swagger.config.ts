@@ -6,7 +6,7 @@ import userFilesSwagger from './userFilesSwagger.json';
 import userSwagger from './userSwagger.json';
 import matchHistorySwagger from './matchHistorySwagger.json';
 
-export function createSwaggerOptions(port: number): Options {
+export function createSwaggerOptions(): Options {
   return {
     definition: {
       openapi: '3.0.4',
@@ -17,7 +17,7 @@ export function createSwaggerOptions(port: number): Options {
       },
       servers: [
         {
-          url: `http://localhost:${port}`,
+          url: '/',
         },
       ],
       paths: {

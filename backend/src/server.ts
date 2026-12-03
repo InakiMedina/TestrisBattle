@@ -26,7 +26,7 @@ async function start(): Promise<void> {
     );
   }
 
-  setupSwagger(app, config.port);
+  setupSwagger(app);
 
   // Express y Socket.IO comparten el mismo servidor HTTP (y el mismo puerto).
   const httpServer = createServer(app);
