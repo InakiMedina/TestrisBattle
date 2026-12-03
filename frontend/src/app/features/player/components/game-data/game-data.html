@@ -31,15 +31,14 @@
     {{ stats().pointsToNextPower }}
   </div>
 
-  @if (mode() !== 'practice') {
-    <app-dice
-      [opponent]="mode() === 'opponent'"
-      [powers]="powers()"
-      [canRoll]="mode() === 'player' && canRoll()"
-      [rolling]="rolling()"
-      [roll]="roll()"
-      [class.opponent]="mode() === 'opponent'"
-      (rollRequested)="rollRequested.emit()"
-    />
-  }
+  <app-dice
+    [opponent]="mode() === 'opponent'"
+    [showRollButton]="mode() === 'player'"
+    [powers]="powers()"
+    [canRoll]="mode() === 'player' && canRoll()"
+    [rolling]="isRolling()"
+    [roll]="displayedRoll()"
+    [class.display-only]="mode() !== 'player'"
+    (rollRequested)="rollRequested.emit()"
+  />
 </section>

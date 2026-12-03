@@ -313,6 +313,11 @@
   background: var(--app-deep-background);
 }
 
+.power-card.active {
+  border: 2px solid #ffd34d;
+  box-shadow: 0 0 8px rgba(255, 211, 77, 0.6);
+}
+
 .power-card img {
   width: 65px;
   height: 65px;

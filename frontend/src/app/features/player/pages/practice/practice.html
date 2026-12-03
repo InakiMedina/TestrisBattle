@@ -8,6 +8,7 @@
       mode="practice"
       [stats]="stats()"
       [powers]="todosLosPoderes"
+      (powerRolled)="onPracticePowerRolled($event)"
     />
 
     <!-- Próximas piezas -->
@@ -27,6 +28,7 @@
         #practiceGame
         (statsChange)="reportStats($event)"
         (nextChange)="nextPieces.set($event)"
+        (powerResolved)="reportPowerResolved($event)"
         (gameOver)="reportGameOver($event)"
       />
       @if (gameOverVisible()) {
@@ -109,7 +111,7 @@
 
             <article class="power-item left-power">
 
-              <div class="power-card">
+              <div class="power-card" [class.active]="poder.id === activePowerId()">
                 <img
                   [src]="poder.image"
                   [alt]="poder.name"
@@ -134,7 +136,7 @@
 
               <p>{{ poder.description }}</p>
 
-              <div class="power-card">
+              <div class="power-card" [class.active]="poder.id === activePowerId()">
                 <img
                   [src]="poder.image"
                   [alt]="poder.name"

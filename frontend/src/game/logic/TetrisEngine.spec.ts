@@ -67,6 +67,19 @@ function fillRows(engine: TetrisEngine, rows: number): void {
 const filledCells = (row: Cell[]) => row.filter((cell) => cell !== null).length;
 
 describe('TetrisEngine: poderes', () => {
+  it('distinguishes immediate powers from powers resolved after locking', () => {
+    const engine = engineWithO();
+
+    expect(engine.applyPower('push')).toBe(false);
+    expect(engine.applyPower('gravity-plus')).toBe(true);
+    expect(engine.takeResolvedPowers()).toEqual([]);
+
+    engine.hardDrop();
+
+    expect(engine.takeResolvedPowers()).toEqual(['gravity-plus']);
+    expect(engine.takeResolvedPowers()).toEqual([]);
+  });
+
   it('Push mueve la pieza que cae hasta el borde izquierdo o derecho', () => {
     const left = engineWithO(0.1);
     left.applyPower('push');

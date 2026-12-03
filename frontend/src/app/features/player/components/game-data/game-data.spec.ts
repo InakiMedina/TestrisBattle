@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ALL_POWERS } from '../../data/player-powers';
 import { GameData } from './game-data';
 import { EMPTY_GAME_DATA_STATS, POINTS_REQUIRED_FOR_POWER } from './game-data.model';
 
@@ -15,6 +16,8 @@ describe('GameData', () => {
 
   afterEach(() => {
     fixture.destroy();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('uses zeroed defaults with the default elo and power threshold', () => {
@@ -77,6 +80,43 @@ describe('GameData', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('.dice-button')).toBeNull();
+  });
+
+  it('practice auto-rolls a random power when its points reach zero without a button', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    fixture.componentRef.setInput('mode', 'practice');
+    fixture.componentRef.setInput('powers', ALL_POWERS);
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 1 });
+    const powerRolled = vi.fn();
+    fixture.componentInstance.powerRolled.subscribe(powerRolled);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.dice-face')).not.toBeNull();
+    expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+    expect(root.querySelector('.dice-button')).toBeNull();
+
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
+    fixture.detectChanges();
+    expect(root.querySelector('.dice-face.rolling')).not.toBeNull();
+    expect(root.querySelector('.random-power img')).toBeNull();
+
+    await vi.advanceTimersByTimeAsync(900);
+    fixture.detectChanges();
+    expect(root.querySelector('.dice-face.rolling')).toBeNull();
+    expect(root.querySelector('.random-power img')?.getAttribute('src')).toBe(ALL_POWERS[0].image);
+    expect(root.querySelector('.unknown-power')).toBeNull();
+    expect(powerRolled).toHaveBeenCalledWith(ALL_POWERS[0].id);
+
+    fixture.componentRef.setInput('stats', {
+      ...EMPTY_GAME_DATA_STATS,
+      pointsToNextPower: 0,
+      score: 1600,
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('.random-power img')).not.toBeNull();
+    expect(root.querySelector('.dice-face.rolling')).toBeNull();
   });
 
   it('actualiza las líneas cuando cambian las estadísticas', () => {

@@ -1,6 +1,8 @@
 
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import type { PlayerStats } from '@shared/types/realtime.types';
+import type { PowerId } from '@shared/types/user.types';
+import type { PowerResolution } from '../../../../../game/constants';
 import { PhaserGame } from '../../../../../app/phaser-game.component';
 import type { PieceType } from '../../../../../game/logic/piece-data';
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -9,10 +11,11 @@ import { GameOver } from '../../components/game-over/game-over';
 import { GameData } from '../../components/game-data/game-data';
 import {
   EMPTY_GAME_DATA_STATS,
-  POINTS_REQUIRED_FOR_POWER,
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
 import { NextPieces } from '../../components/next-pieces/next-pieces';
+
+const PRACTICE_POINTS_REQUIRED_FOR_POWER = 150;
 
 @Component({
   selector: 'app-practice',
@@ -25,7 +28,11 @@ export class Practice {
   private readonly auth = inject(AuthService);
   private readonly practiceGame = viewChild<PhaserGame>('practiceGame');
   private readonly gameStats = signal<PlayerStats>({ score: 0, level: 0, lines: 0 });
+  private readonly practicePowerBase = signal(0);
+  private nextPowerActionId = 0;
+  private activePowerActionId: number | null = null;
   readonly gameOverVisible = signal(false);
+  readonly activePowerId = signal<PowerId | null>(null);
   readonly stats = computed<GameDataStats>(() => {
     const user = this.auth.currentUser();
     const gameStats = this.gameStats();
@@ -36,7 +43,10 @@ export class Practice {
       elo: user?.elo ?? EMPTY_GAME_DATA_STATS.elo,
       lines: gameStats.lines,
       highScore: user?.stats.highest_score_solo ?? EMPTY_GAME_DATA_STATS.highScore,
-      pointsToNextPower: Math.max(0, POINTS_REQUIRED_FOR_POWER - gameStats.score),
+      pointsToNextPower: Math.max(
+        0,
+        PRACTICE_POINTS_REQUIRED_FOR_POWER - (gameStats.score - this.practicePowerBase()),
+      ),
     };
   });
   readonly nextPieces = signal<PieceType[]>([]);
@@ -45,12 +55,31 @@ export class Practice {
   readonly todosLosPoderes = ALL_POWERS;
 
   reportStats(stats: PlayerStats): void {
+    if (stats.score < this.practicePowerBase()) {
+      this.practicePowerBase.set(0);
+      this.activePowerId.set(null);
+      this.activePowerActionId = null;
+    }
     this.gameStats.set(stats);
   }
 
   reportGameOver(stats: PlayerStats): void {
     this.gameStats.set(stats);
     this.gameOverVisible.set(true);
+  }
+
+  onPracticePowerRolled(powerId: PowerId): void {
+    const actionId = ++this.nextPowerActionId;
+    this.activePowerId.set(powerId);
+    this.activePowerActionId = actionId;
+    this.practicePowerBase.set(this.gameStats().score);
+    this.practiceGame()?.applyPower(powerId, actionId);
+  }
+
+  reportPowerResolved({ power, actionId }: PowerResolution): void {
+    if (power !== this.activePowerId() || actionId !== this.activePowerActionId) return;
+    this.activePowerId.set(null);
+    this.activePowerActionId = null;
   }
 
   returnToMenu(): void {

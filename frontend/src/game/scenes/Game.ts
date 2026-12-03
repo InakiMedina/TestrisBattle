@@ -1,13 +1,13 @@
 import { EventBus } from '../EventBus';
 import { Core, GameObjects, Scene } from 'phaser';
 import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
-import type { PowerId } from '@shared/types/user.types';
 import {
     GAME_EVENTS,
     REGISTRY,
     SQUARE_SIZE,
     headerRowsFor,
     type GameMode,
+    type PowerResolution,
     type SpectatorState,
 } from '../constants';
 import { CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
@@ -50,6 +50,7 @@ export class Game extends Scene
     private lastBoard = '';
     private overHandled = false;
     private backgroundClock: BackgroundClock | null = null;
+    private pendingPowerActionIds: (number | null)[] = [];
 
     constructor ()
     {
@@ -64,6 +65,7 @@ export class Game extends Scene
         this.lastNext = '';
         this.lastBoard = '';
         this.overHandled = false;
+        this.pendingPowerActionIds = [];
         this.boardTop = headerRowsFor(this.mode) * SQUARE_SIZE;
 
         const surfaceBackground = getComputedStyle(document.documentElement)
@@ -113,6 +115,7 @@ export class Game extends Scene
         if (this.mode === 'spectator') return;
         if (!this.running || this.engine.isOver) return;
         this.engine.advance(Math.min(delta, MAX_FRAME_MS));
+        this.emitResolvedPowers();
         this.emitChanges();
         this.render();
     }
@@ -136,9 +139,8 @@ export class Game extends Scene
         const onRunningChange = (_parent: unknown, value: boolean) => { this.running = value; };
         this.registry.events.on(`changedata-${REGISTRY.running}`, onRunningChange);
 
-        // En 1 vs 1 el juego sigue avanzando aunque la pestaña esté en segundo plano,
-        // y recibe los poderes que lanza el rival.
-        if (this.mode === 'versus') {
+        // El juego del jugador sigue avanzando en segundo plano y puede recibir poderes.
+        if (this.mode === 'practice' || this.mode === 'versus') {
             this.game.events.on(GAME_EVENTS.applyPower, this.onPower, this);
             this.backgroundClock = new BackgroundClock((elapsed) => this.advanceInBackground(elapsed));
             this.game.events.on(Core.Events.HIDDEN, this.onHidden, this);
@@ -160,13 +162,26 @@ export class Game extends Scene
         this.render();
     }
 
-    /** El rival lanzó un poder: se aplica a este tablero (algunos esperan a que se fije la pieza). */
-    private onPower (power: PowerId)
+    /** Aplica el poder al tablero; algunos esperan a que se fije la pieza. */
+    private onPower ({ power, actionId }: PowerResolution)
     {
         if (this.engine.isOver) return;
-        this.engine.applyPower(power);
+        const deferred = this.engine.applyPower(power);
+        if (deferred) {
+            this.pendingPowerActionIds.push(actionId);
+        } else {
+            this.game.events.emit(GAME_EVENTS.powerResolved, { power, actionId } satisfies PowerResolution);
+        }
         this.emitChanges();
         this.render();
+    }
+
+    private emitResolvedPowers ()
+    {
+        for (const power of this.engine.takeResolvedPowers()) {
+            const actionId = this.pendingPowerActionIds.shift() ?? null;
+            this.game.events.emit(GAME_EVENTS.powerResolved, { power, actionId } satisfies PowerResolution);
+        }
     }
 
     private onHidden ()
@@ -186,6 +201,7 @@ export class Game extends Scene
     {
         if (!this.running || this.engine.isOver) return;
         this.engine.advance(elapsed);
+        this.emitResolvedPowers();
         this.emitChanges();
     }
 

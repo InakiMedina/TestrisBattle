@@ -29,6 +29,7 @@ const SPIN_MS = 70;
 export class Dice implements OnDestroy {
   readonly powers = input<Power[]>([]);
   readonly opponent = input(false);
+  readonly showRollButton = input(true);
   readonly canRoll = input(false);
   readonly rolling = input(false);
   readonly roll = input<DiceRoll | null>(null);

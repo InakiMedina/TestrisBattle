@@ -1,6 +1,7 @@
 export const SQUARE_SIZE = 34;
 
 import type { BoardSnapshot, PlayerStats } from '@shared/types/realtime.types';
+import type { PowerId } from '@shared/types/user.types';
 
 /**
  * Modo en el que arranca el juego:
@@ -24,6 +25,11 @@ export interface SpectatorState {
   stats: PlayerStats;
   /** El rival llenó su tablero. */
   finished: boolean;
+}
+
+export interface PowerResolution {
+  power: PowerId;
+  actionId: number | null;
 }
 
 /** Claves del registry de Phaser que Angular escribe para configurar el juego. */
@@ -51,4 +57,6 @@ export const GAME_EVENTS = {
   powerRequest: 'tetris:power-request',
   /** (Angular → escena) El rival lanzó un poder contra este tablero. */
   applyPower: 'tetris:apply-power',
+  /** (Escena → Angular) El poder terminó de aplicarse al tablero. */
+  powerResolved: 'tetris:power-resolved',
 } as const;
