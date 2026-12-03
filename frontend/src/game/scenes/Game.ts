@@ -268,17 +268,7 @@ export class Game extends Scene
             this.overHandled = true;
             this.game.events.emit(GAME_EVENTS.over, { ...stats });
             this.render();
-
-            // En práctica se muestra la escena GameOver; en 1 vs 1 el resultado lo muestra Angular.
-            if (this.mode === 'practice') {
-                this.time.delayedCall(800, () => this.changeScene());
-            }
         }
-    }
-
-    changeScene ()
-    {
-        this.scene.start('GameOver', { score: this.engine.stats.score });
     }
 
     // -------------------------------------------------------------------------

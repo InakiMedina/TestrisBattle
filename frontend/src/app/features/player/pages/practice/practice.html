@@ -24,9 +24,18 @@
 
     <div class="game-board">
       <phaser-game
+        #practiceGame
         (statsChange)="reportStats($event)"
         (nextChange)="nextPieces.set($event)"
+        (gameOver)="reportGameOver($event)"
       />
+      @if (gameOverVisible()) {
+        <app-game-over
+          mode="practice"
+          [score]="stats().score"
+          (closed)="returnToMenu()"
+        />
+      }
       <!--<img
         src="/elements/tetris-game.png"
         alt="Tablero de Tetris"

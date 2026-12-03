@@ -34,9 +34,10 @@
 }
 
 
-/* Versus ocupa el alto visible disponible; evita sumar 100vh + padding del layout.
-   Si su contenido no cabe (por ejemplo con zoom alto), se desplaza en lugar de recortarse. */
-.container:has(app-versus) {
+/* Las vistas de juego ocupan el alto visible y alinean sus componentes con el navbar.
+   Si el contenido no cabe (por ejemplo con zoom alto), se desplaza en lugar de recortarse. */
+.container:has(app-versus),
+.container:has(app-practice) {
   height: 100dvh;
   min-height: 0;
   overflow: hidden;

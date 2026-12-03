@@ -1,5 +1,4 @@
 import { Boot } from './scenes/Boot';
-import { GameOver } from './scenes/GameOver';
 import { Game as MainGame } from './scenes/Game';
 import { MainMenu } from './scenes/MainMenu';
 import { AUTO, Core, Game, Scale } from 'phaser';
@@ -21,6 +20,7 @@ const config: Phaser.Types.Core.GameConfig = {
     height: SQUARE_SIZE * ROWS,
     parent: 'game-container',
     backgroundColor: '#028af8',
+    transparent: true,
     scale: {
         mode: Scale.FIT,
         autoCenter: Scale.CENTER_BOTH
@@ -29,8 +29,7 @@ const config: Phaser.Types.Core.GameConfig = {
         Boot,
         Preloader,
         MainMenu,
-        MainGame,
-        GameOver
+        MainGame
     ]
 };
 

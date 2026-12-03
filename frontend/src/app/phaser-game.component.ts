@@ -84,6 +84,11 @@ export class PhaserGame
         this.game?.events.emit(GAME_EVENTS.applyPower, power);
     }
 
+    showMainMenu ()
+    {
+        this.scene?.scene.start('MainMenu');
+    }
+
     constructor ()
     {
         afterNextRender(() =>

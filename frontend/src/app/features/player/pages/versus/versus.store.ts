@@ -25,6 +25,7 @@ import {
   POINTS_REQUIRED_FOR_POWER,
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
+import type { VersusGameOverResult } from '../../components/game-over/game-over';
 import { SendThrottle } from './send-throttle';
 import { ALL_POWERS } from '../../data/player-powers';
 
@@ -154,7 +155,7 @@ export class VersusStore {
     return phase === 'countdown' || phase === 'playing' || phase === 'finished';
   });
   readonly isPlaying = computed(() => this.phase() === 'playing' && this.countdownState() === null);
-  readonly result = computed(() => {
+  readonly result = computed<VersusGameOverResult | null>(() => {
     const match = this.matchState();
     if (!match?.result) return null;
     const { winnerId, reason } = match.result;
@@ -165,7 +166,7 @@ export class VersusStore {
       outcome: winnerId === null ? 'cancelled' : winnerId === match.you.id ? 'won' : 'lost',
       youElo,
       opponentElo,
-    } as const;
+    };
   });
 
   private countdownTimer: ReturnType<typeof setInterval> | null = null;

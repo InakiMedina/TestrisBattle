@@ -49,8 +49,20 @@ describe('Dice', () => {
     fixture.componentRef.setInput('roll', { face: 3, powerId: 'block' });
     fixture.detectChanges();
 
-    expect(root().querySelector('.dice img')?.getAttribute('src')).toBe('/dice/3.png');
+    expect(root().querySelectorAll('.pip.active')).toHaveLength(3);
+    expect(root().querySelector('.dice-face')?.getAttribute('aria-label')).toBe(
+      'Resultado del dado del rival: 3',
+    );
     expect(root().querySelector('.random-power img')?.getAttribute('src')).toBe('/power/block.png');
     expect(root().querySelector('button')).toBeNull();
+  });
+
+  it('shows a question-mark placeholder before either player uses a power', () => {
+    fixture.detectChanges();
+    expect(root().querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+
+    fixture.componentRef.setInput('opponent', true);
+    fixture.detectChanges();
+    expect(root().querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
   });
 });

@@ -8,15 +8,34 @@
 /* DISTRIBUCIÓN PRINCIPAL */
 
 .practice-container {
+  --board-frame: 9px;
+  --panel-width: clamp(118px, 11vw, 190px);
+  --right-panel-width: clamp(380px, 31vw, 500px);
+  --gap: clamp(8px, 1.25vw, 20px);
+  --pad-x: clamp(10px, 1.5vw, 22px);
+  --nav-width: 185px;
+  --board-height-by-height: calc(
+    100dvh - var(--nav-menu-top) - var(--nav-menu-bottom) - 2 * var(--board-frame)
+  );
+  --board-height-by-width: calc(
+    100vw - var(--nav-width) - 2 * var(--pad-x) - var(--panel-width) - var(--right-panel-width) -
+      2 * var(--gap) - 2 * var(--board-frame)
+  );
+  --board-height: max(120px, min(var(--board-height-by-height), var(--board-height-by-width)));
+  --board-width: calc(var(--board-height) / 2);
+
   display: grid;
-  grid-template-columns: 125px minmax(280px, 1fr) minmax(500px, 1.15fr);
-  align-items: center;
-  gap: 28px;
-
+  grid-template-columns:
+    var(--panel-width)
+    minmax(0, calc(var(--board-width) + 2 * var(--board-frame)))
+    var(--right-panel-width);
+  justify-content: center;
+  align-content: start;
+  align-items: start;
+  gap: var(--gap);
   width: 100%;
-  min-height: calc(100vh - 60px);
-  padding: 20px 28px;
-
+  min-height: 100dvh;
+  padding: var(--nav-menu-top) var(--pad-x) var(--nav-menu-bottom);
   box-sizing: border-box;
   color: #ffffff;
   font-family: Arial, Helvetica, sans-serif;
@@ -27,15 +46,14 @@
 .left-column {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 
-  width: 100%;
   min-width: 0;
-  height: min(85vh, 710px);
+  height: calc(var(--board-height) + 2 * var(--board-frame));
 }
 
 .left-column app-game-data {
-  flex: 0 0 44%;
+  flex: 0 0 auto;
   --game-data-heading-size: 14px;
   --game-data-heading-size-small: 14px;
   --game-data-value-size: 13px;
@@ -47,8 +65,7 @@
 }
 
 .left-column app-next-pieces {
-  flex: 1 1 0;
-  min-height: 190px;
+  flex: 1 0 auto;
   --next-pieces-heading-size: 14px;
   --next-pieces-heading-size-small: 14px;
 }
@@ -58,8 +75,8 @@
 .movements-panel,
 .powers-panel {
   background: var(--app-surface-background);
-  border: 3px solid #ffffff;
-  border-radius: 10px;
+  border: 2px solid #ffffff;
+  border-radius: 9px;
   box-sizing: border-box;
   backdrop-filter: blur(8px);
 }
@@ -67,14 +84,12 @@
 /* TABLERO CENTRAL */
 
 .board-column {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 100%;
   min-width: 0;
-
-  transform: translateX(-80px);
 }
 
 .game-board {
@@ -83,14 +98,15 @@
   align-items: center;
   justify-content: center;
 
-  height: 100%;
-  aspect-ratio: 1/2.3;
-
-  box-sizing: border-box;
+  box-sizing: content-box;
+  width: var(--board-width);
+  aspect-ratio: 1 / 2;
+  min-height: 0;
+  padding: 5px;
   overflow: hidden;
-  background: rgba(10, 9, 25, 0.75);
-  border: 7px solid #ffffff;
-  border-radius: 20px;
+  background: rgba(10, 9, 25, 0.48);
+  border: 4px solid #ffffff;
+  border-radius: 15px;
 
   canvas {
     display: block; /* Removes inline baseline gaps */
@@ -109,33 +125,38 @@
 /* COLUMNA DERECHA */
 
 .right-column {
+  --right-font-scale: 2;
+  --right-heading-base-size: 12px;
+  --right-copy-base-size: 6px;
+  --right-key-base-size: 6px;
+  --right-label-base-size: 10px;
+
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 30px;
+  gap: 12px;
 
-  width: 100%;
   min-width: 0;
-  max-width: none;
-
-  height: auto;
+  height: calc(var(--board-height) + 2 * var(--board-frame));
+  overflow: hidden;
 }
 
 /* MOVIMIENTOS */
 
 .movements-panel {
   display: flex;
+  flex: 0 0 40%;
   flex-direction: column;
 
   width: 100%;
-  min-height: 190px;
+  min-height: 0;
   padding: 12px;
+  overflow: auto;
 }
 
 .movements-panel h2,
 .powers-panel h2 {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: calc(var(--right-heading-base-size) * var(--right-font-scale));
   font-weight: 400;
   letter-spacing: 0.5px;
 }
@@ -188,13 +209,13 @@
   gap: 2px;
 
   color: #d9d6e7;
-  font-size: 8px;
+  font-size: calc(var(--right-copy-base-size) * var(--right-font-scale));
   text-align: right;
 }
 
 .movement-key {
   color: #ffffff;
-  font-size: 9px;
+  font-size: calc(var(--right-key-base-size) * var(--right-font-scale));
   font-weight: 600;
 }
 
@@ -206,19 +227,20 @@
   background: var(--app-deep-background);
   color: #e8ad00;
   text-align: right;
-  font-size: 8px;
+  font-size: calc(var(--right-copy-base-size) * var(--right-font-scale));
 }
 
 /* HABILIDADES ESPECIALES */
 
 .powers-panel {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   flex-direction: column;
 
   width: 100%;
-  min-height: 330px;
+  min-height: 0;
   padding: 12px 14px;
+  overflow: auto;
 }
 
 .powers-content {
@@ -265,7 +287,7 @@
   margin: 0;
 
   color: #d9d6e7;
-  font-size: 8px;
+  font-size: calc(var(--right-copy-base-size) * var(--right-font-scale));
   line-height: 1.3;
 }
 
@@ -300,7 +322,7 @@
 .power-card span {
   margin-top: 2px;
   color: #ffffff;
-  font-size: 12px;
+  font-size: calc(var(--right-label-base-size) * var(--right-font-scale));
   text-align: center;
   white-space: nowrap;
 }
@@ -310,23 +332,19 @@
 
 @media (max-width: 1250px) {
   .practice-container {
-    grid-template-columns: 110px minmax(220px, 1fr) minmax(380px, 1.15fr);
-    gap: 18px;
-    padding: 16px;
-  }
-
-  .right-column {
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-  }
-
-  .game-board {
-    width: 75%;
+    --panel-width: 110px;
+    --right-panel-width: 380px;
+    --gap: 18px;
+    --pad-x: 16px;
   }
 
   .keyboard-image {
     width: 65%;
+  }
+
+  .right-column {
+    --right-copy-base-size: 7px;
+    --right-label-base-size: 10px;
   }
 
   .power-card {
@@ -340,75 +358,81 @@
     height: 36px;
   }
 
-  .power-card span {
-    font-size: 10px;
-  }
-
-  .power-item p {
-    font-size: 7px;
-  }
-
-  .board-column {
-	transform: translateX(-30px);
-  }
 }
 
 /* RESPONSIVE: TABLETS */
 
+@media (max-width: 900px) {
+  .practice-container {
+    --board-frame: 8px;
+  }
+
+  .game-board {
+    border-width: 3px;
+  }
+}
+
 @media (max-width: 950px) {
   .practice-container {
-    grid-template-columns: 100px minmax(0, 1fr);
+    --panel-width: 100px;
+    --gap: 7px;
+    --pad-x: 7px;
+    --board-height-by-width: calc(
+      2 *
+        (
+          100vw - var(--nav-width) - 2 * var(--pad-x) - var(--panel-width) - var(--gap) -
+            2 * var(--board-frame)
+        )
+    );
+    grid-template-columns:
+      var(--panel-width)
+      minmax(0, calc(var(--board-width) + 2 * var(--board-frame)));
     align-items: start;
-    gap: 18px;
   }
 
   .left-column {
     grid-column: 1;
     grid-row: 1;
-    margin-top: 65px;
-    height: 65vh;
-    max-height: 600px;
+    height: calc(var(--board-height) + 2 * var(--board-frame));
   }
 
   .board-column {
     grid-column: 2;
     grid-row: 1;
-    margin-top: 65px;
-    transform: translateX(0px);
   }
 
   .right-column {
     grid-column: 1 / -1;
     grid-row: 2;
-
-    width: 100%;
-    min-width: 0;
-    max-width: none;
     height: auto;
-  }
-
-  .game-board {
-    width: 80%;
-    height: 600px;
-    min-height: 600px;
+    min-height: 0;
+    gap: 7px;
   }
 
   .movements-panel {
+    flex: 0 0 auto;
     min-height: 190px;
+    overflow: visible;
   }
 
   .powers-panel {
+    flex: 1 0 auto;
     min-height: 350px;
+    overflow: visible;
   }
 }
 
 /* RESPONSIVE: MÓVILES */
 
-@media (max-width: 500px) {
+@media (max-width: 620px) {
   .practice-container {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 12px;
+    --nav-width: 150px;
+    --gap: 5px;
+    --pad-x: 5px;
+    --board-height-by-width: calc(
+      2 * (100vw - var(--nav-width) - 2 * var(--pad-x) - 2 * var(--board-frame))
+    );
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .left-column,
@@ -422,6 +446,8 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     height: auto;
+    min-height: 0;
+    gap: 5px;
   }
 
   .left-column app-game-data {
@@ -434,29 +460,16 @@
     --next-pieces-panel-min-height: 190px;
   }
 
-  .game-board {
-    width: 100%;
-    height: 65vh;
-    min-height: 300px;
-  }
-
   .right-column {
-    gap: 20px;
-  }
-
-  .movements-panel {
-    min-height: 190px;
-  }
-
-  .powers-panel {
-    min-height: 350px;
+    height: auto;
+    min-height: 0;
+    gap: 5px;
+    overflow: visible;
+    --right-copy-base-size: 8px;
   }
 
   .keyboard-image {
     width: 60%;
   }
 
-  .power-item p {
-    font-size: 8px;
-  }
 }

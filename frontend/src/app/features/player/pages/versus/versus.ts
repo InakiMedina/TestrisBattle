@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OFFLINE_MESSAGE } from '../../../../core/realtime/realtime.service';
 import { PhaserGame } from '../../../../phaser-game.component';
 import { ALL_POWERS } from '../../data/player-powers';
+import { GameOver } from '../../components/game-over/game-over';
 import { GameData } from '../../components/game-data/game-data';
 import { NextPieces } from '../../components/next-pieces/next-pieces';
 import { VersusStore } from './versus.store';
@@ -10,7 +11,7 @@ import { VersusStore } from './versus.store';
 @Component({
   selector: 'app-versus',
   standalone: true,
-  imports: [PhaserGame, GameData, NextPieces],
+  imports: [PhaserGame, GameOver, GameData, NextPieces],
   // El store vive y muere con la vista: sus listeners se limpian al salir.
   providers: [VersusStore],
   templateUrl: './versus.html',
