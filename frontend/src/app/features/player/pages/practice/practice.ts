@@ -82,7 +82,7 @@ export class Practice implements OnInit {
   }
 
   reportGameOver(stats: PlayerStats): void {
-    this.gameStats.set(stats);
+    this.completeGame(stats);
     this.practicePowerBase.set(stats.score);
     this.activePowerId.set(null);
     this.activePowerActionId = null;
