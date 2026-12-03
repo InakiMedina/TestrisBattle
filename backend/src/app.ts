@@ -6,7 +6,7 @@ import apiRouter from './routes/apiRouter';
 
 const app = express();
 
-app.use(cors({ origin: config.corsOrigin }));
+app.use(cors({ origin: config.corsOrigins }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
