@@ -47,7 +47,8 @@ function rotateMatrix(matrix: PieceMatrix): PieceMatrix {
 
 /** Milisegundos entre cada caída automática según el nivel. */
 export function gravityInterval(level: number): number {
-  return Math.max(80, 800 - level * 70);
+  //return Math.max(80, 800 - level * 70);
+  return 725 * 0.85 ** level + level;
 }
 
 export class TetrisEngine {
