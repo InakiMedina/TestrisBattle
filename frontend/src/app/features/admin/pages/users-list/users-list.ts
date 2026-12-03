@@ -1,5 +1,5 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { Component, OnDestroy, OnInit, Renderer2, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, DecimalPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -15,8 +15,10 @@ import { getUsernameErrorMessage, usernameValidators } from '../../../../shared/
   templateUrl: './users-list.html',
   styleUrl: './users-list.scss',
 })
-export class UsersList implements OnInit {
+export class UsersList implements OnInit, OnDestroy {
   private readonly usersService = inject(AdminUsersService);
+  private readonly renderer = inject(Renderer2);
+  private readonly document = inject(DOCUMENT);
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
 
@@ -47,7 +49,14 @@ export class UsersList implements OnInit {
   });
 
   ngOnInit(): void {
+    // El fondo se pinta en <body> para que cubra toda la pantalla, también detrás del navbar
+    // (el navbar y esta vista son hermanos dentro de .app-shell).
+    this.renderer.setStyle(this.document.body, 'background-color', 'var(--app-deep-background)');
     this.loadUsers();
+  }
+
+  ngOnDestroy(): void {
+    this.renderer.removeStyle(this.document.body, 'background-color');
   }
 
   loadUsers(page = this.page()): void {
