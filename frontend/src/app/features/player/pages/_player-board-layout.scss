@@ -1,0 +1,16 @@
+@mixin sizing {
+  --board-frame: 9px;
+  --panel-width: clamp(118px, 11vw, 190px);
+  --gap: clamp(8px, 1.25vw, 20px);
+  --pad-x: clamp(10px, 1.5vw, 22px);
+  --nav-width: 185px;
+  --board-height-by-height: calc(
+    100dvh - var(--nav-menu-top) - var(--nav-menu-bottom) - 2 * var(--board-frame)
+  );
+  --board-height: max(120px, min(var(--board-height-by-height), var(--board-height-by-width)));
+  --board-width: calc(var(--board-height) / 2);
+}
+
+@mixin compact-board-frame {
+  --board-frame: 8px;
+}

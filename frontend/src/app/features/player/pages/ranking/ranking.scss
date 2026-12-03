@@ -1,4 +1,3 @@
-
 :host {
   display: block;
   width: 100%;
@@ -7,457 +6,103 @@
   font-family: 'Orbitron', sans-serif;
 }
 
-/* CONTENEDOR PRINCIPAL */
 .ranking-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 0.9fr 1fr;
   grid-template-rows: minmax(0, 1fr);
-
   gap: 20px;
-
-  width: 100%;
-  height: 100%;
+  width: calc(100% - 40px);
+  height: calc(100vh - 140px);
+  margin: 40px auto 0;
   padding: 20px;
-
+  align-items: stretch;
   box-sizing: border-box;
 }
 
-/* COLUMNA IZQUIERDA: DOS TARJETAS */
 .ranking-left {
-  display: grid;
-
-  /* Top mundial más pequeño y posición global más grande */
-  grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
-
-  gap: 20px;
-
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  height: 100%;
   min-width: 0;
   min-height: 0;
 }
 
-/* ESTILO GENERAL DE LAS TARJETAS */
 .ranking-card {
-  background-color: #34334f;
-  border: 2px solid #ffffff;
-  border-radius: 12px;
-
-  padding: 20px;
-
-  box-sizing: border-box;
-
   min-width: 0;
   min-height: 0;
+  padding: 15px;
+  box-sizing: border-box;
+  border: 2px solid #e8e8f5;
+  border-radius: 12px;
+  background: #34334f;
 }
 
-/* TÍTULOS */
 .ranking-card h2 {
   margin: 0 0 20px;
-
   font-size: 0.9rem;
   font-weight: 400;
   letter-spacing: 1px;
 }
 
-/* ==========================================
-   COMPONENTE 1: TOP MUNDIAL
-   ========================================== */
-
-.world-top {
-  display: flex;
-  flex-direction: column;
-}
-
-.world-top h2 {
-  text-align: center;
-}
-
-.world-podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-
-  gap: 12px;
-
-  flex: 1;
-  min-height: 0;
-}
-
-.podium-player {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-
-  text-align: center;
-
-  flex: 1;
-  min-width: 0;
-
-  color: #d99b00;
-}
-
-/* COPAS */
-.trophy {
-  width: 48px;
-  height: 48px;
-
-  object-fit: contain;
-  image-rendering: pixelated;
-}
-
-/* Primera posición más grande */
-.first-place .trophy {
-  width: 82px;
-  height: 82px;
-}
-
-.podium-position {
-  margin-top: 8px;
-
-  font-size: 0.6rem;
-  color: #b88921;
-}
-
-.podium-username {
-  margin-top: 3px;
-
-  font-size: 0.7rem;
-  color: #b88921;
-
-  overflow-wrap: anywhere;
-}
-
-/* Destacar primer lugar */
-.first-place .podium-position,
-.first-place .podium-username {
-  color: #ffb900;
-  font-size: 0.9rem;
-}
-
-/* ==========================================
-   COMPONENTE 2: POSICIÓN DEL JUGADOR
-   ========================================== */
-
+.world-top,
 .player-position {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 }
 
+.world-top {
+  flex: 0.8;
+}
+
+.player-position {
+  flex: 1.2;
+}
+
+.world-top h2,
 .player-position h2 {
   text-align: center;
 }
 
-.position-podium {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  gap: 12px;
-
-  flex: 1;
-  min-height: 0;
-}
-
-.position-player {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-
-  text-align: center;
-
-  flex: 1;
-  min-width: 0;
-
-  color: #b88921;
-}
-
-.position-player .trophy {
-  width: 42px;
-  height: 42px;
-}
-
-/* JUGADOR ACTUAL: MÁS GRANDE Y DESTACADO */
-.position-player.current-player {
-  flex: 1.5;
-  color: #ffb900;
-}
-
-.position-player.current-player .trophy {
-  width: 90px;
-  height: 90px;
-}
-
-.position-player.current-player .podium-position {
-  font-size: 1rem;
-  color: #ffb900;
-}
-
-.position-player.current-player .podium-username {
-  font-size: 0.85rem;
-  color: #ffb900;
-  font-weight: 600;
-}
-
-/* LÍNEA INFERIOR */
-.player-position-divider {
-  width: 65%;
-  height: 2px;
-
-  background-color: white;
-
-  margin: 20px auto 0;
-}
-
-/* ==========================================
-   COMPONENTE 3: LEADERBOARD
-   ========================================== */
-
-.leaderboard {
-  display: flex;
-  flex-direction: column;
-
-  /* Ocupa toda la altura de las dos tarjetas */
-  height: 100%;
-
-  min-height: 0;
-}
-
-.leaderboard h2 {
-  text-align: left;
-  margin-bottom: 16px;
-}
-
-/* TABLA */
-.leaderboard-table {
-  width: 100%;
-
-  border-collapse: collapse;
-  table-layout: fixed;
-
-  font-size: 0.9rem;
-}
-
-.leaderboard-table thead {
-  background-color: #202020;
-}
-
-.leaderboard-table th {
-  padding: 25px 5px;
-
-  font-weight: 400;
-  text-align: center;
-
-  border-bottom: 3px solid #ffffff91;
-}
-
-.leaderboard-table td {
-  padding: 9px 5px;
-
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-/* FILAS ALTERNADAS */
-.leaderboard-table tbody tr:nth-child(odd) {
-  background-color: #000000;
-}
-
-.leaderboard-table tbody tr:nth-child(even) {
-  background-color: #2f167a;
-}
-
-/* PAGINACIÓN */
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  gap: 6px;
-
-  margin-top: auto;
-  padding-top: 20px;
-}
-
-.pagination button {
-  border: none;
-  background: transparent;
-
-  color: white;
-  font-family: inherit;
-  font-size: 0.9rem;
-
-  cursor: pointer;
-  padding: 4px;
-}
-
-.pagination button:hover:not(:disabled) {
-  color: #ffb900;
-}
-
-.pagination button:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-/* PÁGINA ACTUAL */
-.pagination .active-page {
-  color: #ffb900;
-  font-weight: bold;
-}
-
-/* ==========================================
-   RESPONSIVE
-   ========================================== */
-
-@media (max-width: 1000px) {
-  .ranking-page {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
-
-    height: auto;
-  }
-
-  .ranking-left {
-    grid-template-rows: auto auto;
-  }
-
-  .world-top {
-    min-height: 240px;
-  }
-
-  .player-position {
-    min-height: 350px;
-  }
-
-  .leaderboard {
-    min-height: 400px;
-  }
-}
-
-@media (max-width: 600px) {
-  .ranking-page {
-    padding: 10px;
-    gap: 12px;
-  }
-
-  .ranking-card {
-    padding: 12px;
-  }
-
-  .world-podium,
-  .position-podium {
-    gap: 5px;
-  }
-
-  .trophy {
-    width: 35px;
-    height: 35px;
-  }
-
-  .first-place .trophy,
-  .position-player.current-player .trophy {
-    width: 60px;
-    height: 60px;
-  }
-
-  .podium-username {
-    font-size: 0.55rem;
-  }
-
-  .leaderboard-table {
-    font-size: 0.7rem;
-  }
-
-  .leaderboard-table th,
-  .leaderboard-table td {
-    padding: 6px 3px;
-  }
-}
-
-
-/* ==========================================
-   DISTRIBUCIÓN PRINCIPAL
-   ========================================== */
-
-.ranking-page {
-  display: grid;
-  grid-template-columns: 0.9fr 1fr;
-  gap: 20px;
-
-  width: calc(100% - 40px);
-  height: calc(100vh - 140px);
-
-  margin: 40px auto 0;
-  align-items: stretch;
-  box-sizing: border-box;
-}
-
-/* Columna izquierda */
-.ranking-left {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-
-  height: 100%;
-  min-height: 0;
-}
-
-/* Tarjetas */
-.world-top,
-.player-position,
-.leaderboard {
-  background: #34334f;
-  border: 2px solid #e8e8f5;
-  border-radius: 12px;
-
-  padding: 15px;
-  box-sizing: border-box;
-  min-height: 0;
-}
-
-/* Top mundial */
-.world-top {
-  display: flex;
-  flex-direction: column;
-  flex: 0.8;
-  height: auto;
-}
-
 .world-top h2 {
-  text-align: center;
   margin: 0;
   padding: 5px 0 15px;
 }
 
-/* Podio mundial */
 .world-podium {
   display: flex;
+  flex: 1;
   align-items: flex-end;
   justify-content: center;
   gap: 12px;
-
-  flex: 1;
   width: 100%;
   min-height: 0;
 }
 
-.podium-player {
+.podium-player,
+.position-player {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-
   min-width: 0;
   text-align: center;
-  color: #d99b00;
-
-  position: relative;
   transition: top 0.35s ease;
 }
 
-/* Altura de cada posición */
+.podium-player {
+  justify-content: flex-end;
+  color: #d99b00;
+}
+
+.position-player {
+  top: 0;
+  justify-content: flex-end;
+  color: #b88921;
+}
+
 .podium-player.first-place {
   top: -25px;
 }
@@ -472,14 +117,12 @@
   top: 0;
 }
 
-/* Copas */
-.podium-player .trophy {
+.trophy {
   width: 48px;
   height: 48px;
+  margin-bottom: 8px;
   object-fit: contain;
   image-rendering: pixelated;
-  margin-bottom: 8px;
-
   transition: transform 0.3s ease;
 }
 
@@ -488,34 +131,84 @@
   height: 82px;
 }
 
-/* Texto del podio */
-.podium-position {
-  display: block;
-  text-align: center;
-  margin-top: 5px;
+.position-player .trophy {
+  width: 42px;
+  height: 42px;
 }
 
+.position-player.current-player .trophy {
+  width: 90px;
+  height: 90px;
+  filter: drop-shadow(0 0 10px #ffbb00b3);
+}
+
+.podium-position,
 .podium-username {
   display: block;
   text-align: center;
-  font-size: 12px;
+}
+
+.podium-position {
+  margin-top: 5px;
+  color: #b88921;
+  font-size: 0.6rem;
+}
+
+.podium-username {
   margin-top: 3px;
+  color: #b88921;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
-/* Primer lugar */
-.podium-player.first-place .podium-position{
+.podium-player.first-place .podium-position {
   color: #ffb900;
   font-size: 0.8rem;
 }
-
 
 .podium-player.first-place .podium-username {
   color: #fac022;
   font-size: 1.3rem;
 }
 
-/* Interacción Top 5 */
+.position-podium {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  width: 100%;
+  min-height: 0;
+}
+
+.position-player.current-player {
+  top: -15px;
+  flex: 1.5;
+  z-index: 2;
+  color: #ffb900;
+}
+
+.position-podium .position-player:first-child,
+.position-podium .position-player:last-child {
+  top: 15px;
+}
+
+.position-podium .position-player:nth-child(2),
+.position-podium .position-player:nth-child(4) {
+  top: -10px;
+}
+
+.position-player.current-player .podium-position {
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.position-player.current-player .podium-username {
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .podium-player:hover {
   z-index: 2;
 }
@@ -524,143 +217,108 @@
   transform: translateY(-7px) scale(1.12);
 }
 
-/* POSICIÓN GLOBAL*/
-
-.player-position {
-  display: flex;
-  flex-direction: column;
-  flex: 1.2;
-  height: auto;
-}
-
-.player-position h2 {
-  text-align: center;
-}
-
-.position-podium {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 15px;
-
-  flex: 1;
-  min-height: 0;
-}
-
-.position-player {
-  position: relative;
-  top: 0;
-
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-
-  min-width: 0;
-  text-align: center;
-  color: #b88921;
-
-  transition: top 0.35s ease;
-}
-
-/* Jugador -2 */
-.position-podium .position-player:first-child {
-  top: 15px;
-}
-
-/* Jugador -1 */
-.position-podium .position-player:nth-child(2) {
-  top: -10px;
-}
-
-/* Jugador actual */
-.position-podium .position-player.current-player {
-  top: -15px;
-  flex: 1.5;
-  color: #ffb900;
-  z-index: 2;
-}
-
-/* Jugador +1 */
-.position-podium .position-player:nth-child(4) {
-  top: -10px;
-}
-
-/* Jugador +2 */
-.position-podium .position-player:last-child {
-  top: 15px;
-}
-
-/* Copas de posición global */
-.position-player .trophy {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
-  image-rendering: pixelated;
-
-  transition: transform 0.3s ease;
-}
-
-.position-player.current-player .trophy {
-  width: 90px;
-  height: 90px;
-  filter: drop-shadow(0 0 10px #ffb900);
-}
-
-/* Texto del jugador actual */
-.position-player.current-player .podium-position {
-  font-size: .8rem;
-  color: #ffffff;
-}
-
-.position-player.current-player .podium-username {
-  font-size: 0.9rem;
-  color: #ffffff;
-  font-weight: 600;
-}
-
-/* Interacción */
 .position-player:hover .trophy {
   transform: scale(1.1);
 }
 
-/* Línea inferior */
 .player-position-divider {
-  width: 65%;
+  flex-shrink: 0;
+  width: 85%;
   height: 2px;
-  background-color: white;
-  margin: 45px auto 0;
+  margin: 20px auto 0;
+  background: white;
+  transform: translateY(-55px);
 }
 
-/* LEADERBOARD */
-
 .leaderboard {
-  height: 100%;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 
 .leaderboard h2 {
-  text-align: left;
   margin-bottom: 16px;
+  text-align: left;
 }
 
-.leaderboard table {
+.leaderboard-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.9rem;
+}
+
+.leaderboard-table thead {
+  background: #202020;
+}
+
+.leaderboard-table th {
+  padding: 25px 5px;
+  border-bottom: 3px solid #ffffff91;
+  font-weight: 400;
+  text-align: center;
+}
+
+.leaderboard-table td {
+  padding: 9px 5px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-table tbody tr:nth-child(odd) {
+  background: #000000;
+}
+
+.leaderboard-table tbody tr:nth-child(even) {
+  background: #2f167a;
 }
 
 .pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin-top: auto;
   padding-top: 10px;
 }
 
-/* RESPONSIVE */
+.pagination button {
+  padding: 4px;
+  border: none;
+  background: transparent;
+  color: white;
+  font-family: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled),
+.pagination .active-page {
+  color: #ffb900;
+}
+
+.pagination .active-page {
+  font-weight: bold;
+}
+
+.pagination button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.top {
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
+  padding-right: 5px;
+  padding-left: 5px;
+  text-align: center;
+}
 
 @media (max-width: 1000px) {
   .ranking-page {
     grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
     height: auto;
   }
 
@@ -690,20 +348,21 @@
 @media (max-width: 600px) {
   .ranking-page {
     width: 100%;
-    padding: 10px;
     gap: 12px;
     margin-top: 20px;
+    padding: 10px;
   }
 
-  .world-top,
-  .player-position,
-  .leaderboard {
+  .ranking-card {
     padding: 12px;
   }
 
-  .world-podium,
-  .position-podium {
+  .world-podium {
     gap: 5px;
+  }
+
+  .position-podium {
+    gap: 15px;
   }
 
   .podium-player .trophy,
@@ -712,11 +371,7 @@
     height: 35px;
   }
 
-  .podium-player.first-place .trophy {
-    width: 60px;
-    height: 60px;
-  }
-
+  .podium-player.first-place .trophy,
   .position-player.current-player .trophy {
     width: 60px;
     height: 60px;
@@ -736,7 +391,6 @@
   }
 }
 
-/* Respetar preferencias de movimiento */
 @media (prefers-reduced-motion: reduce) {
   .podium-player,
   .position-player,
@@ -746,54 +400,6 @@
   }
 }
 
-
-/* Brillo del primer lugar mundial */
 .world-podium .first-place .trophy {
   filter: drop-shadow(0 0 10px #ffbb00b3);
-}
-
-/* Centrar las copas de posición global */
-.position-podium {
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-  width: 100%;
-}
-
-/* Distribución uniforme */
-.position-podium .position-player {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  text-align: center;
-}
-
-/* Mantener al jugador actual destacado */
-.position-podium .position-player.current-player {
-  flex: 1.5;
-}
-
-/* Brillo de la copa del jugador actual */
-.position-podium .current-player .trophy {
-  filter: drop-shadow(0 0 10px #ffbb00b3);
-}
-
-.player-position-divider {
-  width: 85%;
-  height: 2px;
-  background-color: white;
-
-  margin: 20px auto 0;
-  flex-shrink: 0;
-
-  transform: translateY(-55px);
-}
-
-.top{
-  width: 30px;
-  min-width: 30px;
-  max-width: 30px;
-  padding-left: 5px;
-  padding-right: 5px;
-  text-align: center;
 }
