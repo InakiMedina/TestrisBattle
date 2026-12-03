@@ -25,6 +25,7 @@ export class GameData implements OnDestroy {
   readonly mode = input<GameDataMode>('player');
   readonly stats = input<GameDataStats>(EMPTY_GAME_DATA_STATS);
   readonly powers = input<Power[]>([]);
+  readonly gameOver = input(false);
   readonly canRoll = input(false);
   readonly rolling = input(false);
   readonly roll = input<DiceRoll | null>(null);
@@ -37,16 +38,17 @@ export class GameData implements OnDestroy {
   private practiceRollTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly displayedRoll = computed(() =>
-    this.mode() === 'practice' ? this.practiceRollState() : this.roll(),
+    this.gameOver() ? null : this.mode() === 'practice' ? this.practiceRollState() : this.roll(),
   );
   readonly isRolling = computed(() =>
-    this.mode() === 'practice' ? this.practiceRollingState() : this.rolling(),
+    !this.gameOver() && (this.mode() === 'practice' ? this.practiceRollingState() : this.rolling()),
   );
 
   constructor() {
     effect(() => {
-      if (this.mode() !== 'practice' || this.stats().pointsToNextPower > 0) {
-        this.practiceRollStarted = false;
+      if (this.gameOver()) this.practiceRollState.set(null);
+      if (this.mode() !== 'practice' || this.gameOver() || this.stats().pointsToNextPower > 0) {
+        this.cancelPracticeRoll();
         return;
       }
 
@@ -71,6 +73,15 @@ export class GameData implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.practiceRollTimer !== null) clearTimeout(this.practiceRollTimer);
+    this.cancelPracticeRoll();
+  }
+
+  private cancelPracticeRoll(): void {
+    if (this.practiceRollTimer !== null) {
+      clearTimeout(this.practiceRollTimer);
+      this.practiceRollTimer = null;
+    }
+    this.practiceRollStarted = false;
+    this.practiceRollingState.set(false);
   }
 }

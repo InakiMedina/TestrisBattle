@@ -57,12 +57,29 @@ describe('Dice', () => {
     expect(root().querySelector('button')).toBeNull();
   });
 
-  it('shows a question-mark placeholder before either player uses a power', () => {
+  it('keeps the power placeholder empty before either player uses a power', () => {
     fixture.detectChanges();
-    expect(root().querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+    expect(root().querySelector('.random-power')).not.toBeNull();
+    expect(root().querySelector('.unknown-power')).toBeNull();
+    expect(root().querySelector('.unknown-die')?.textContent?.trim()).toBe('?');
 
     fixture.componentRef.setInput('opponent', true);
     fixture.detectChanges();
-    expect(root().querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+    expect(root().querySelector('.random-power')).not.toBeNull();
+    expect(root().querySelector('.unknown-power')).toBeNull();
+    expect(root().querySelector('.unknown-die')?.textContent?.trim()).toBe('?');
+  });
+
+  it('resets the dice and power display when the match ends', () => {
+    fixture.componentRef.setInput('roll', { face: 4, powerId: 'chaos' });
+    fixture.componentRef.setInput('gameOver', true);
+    fixture.detectChanges();
+
+    expect(root().querySelector('.unknown-die')?.textContent?.trim()).toBe('?');
+    expect(root().querySelectorAll('.pip.active')).toHaveLength(0);
+    expect(root().querySelector('.random-power')).not.toBeNull();
+    expect(root().querySelector('.unknown-power')).toBeNull();
+    expect(root().querySelector('.random-power img')).toBeNull();
+    expect(root().querySelector('.dice-button')).toBeNull();
   });
 });

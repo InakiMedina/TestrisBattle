@@ -2,22 +2,28 @@
   <div class="dice">
     <div
       class="dice-face"
-      [class.ready]="!opponent() && canRoll()"
+      [class.ready]="!opponent() && !gameOver() && canRoll()"
       [class.rolling]="rolling()"
       role="img"
       [attr.aria-label]="
-        opponent()
-          ? (face() ? 'Resultado del dado del rival: ' + face() : 'El rival aún no lanza el dado')
-          : (face() ? 'Resultado de tu dado: ' + face() : 'Aún no lanzas el dado')
+        gameOver()
+          ? 'Dado no disponible: partida terminada'
+          : opponent()
+            ? (face() ? 'Resultado del dado del rival: ' + face() : 'El rival aún no lanza el dado')
+            : (face() ? 'Resultado de tu dado: ' + face() : 'Aún no lanzas el dado')
       "
     >
-      @for (position of pipPositions; track position) {
-        <span class="pip" [class.active]="face() > 0 && hasPip(position)"></span>
+      @if (gameOver() || (!rolling() && !roll())) {
+        <span class="unknown-die">?</span>
+      } @else {
+        @for (position of pipPositions; track position) {
+          <span class="pip" [class.active]="face() > 0 && hasPip(position)"></span>
+        }
       }
     </div>
   </div>
 
-  @if (showRollButton() && !opponent()) {
+  @if (showRollButton() && !opponent() && !gameOver()) {
     <button
       class="dice-button"
       type="button"
@@ -37,12 +43,6 @@
         [alt]="opponent() ? 'Poder del rival: ' + power.name : power.name"
         [title]="power.name"
       />
-    } @else {
-      <span
-        class="unknown-power"
-        role="img"
-        [attr.aria-label]="opponent() ? 'El rival aún no usa poderes' : 'Poder por descubrir'"
-      >?</span>
     }
   </div>
 </div>

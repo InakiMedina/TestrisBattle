@@ -68,6 +68,15 @@
   opacity: 1;
 }
 
+.unknown-die {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  color: #fff;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .dice-face.ready .pip {
   animation: ready-dice-pip 1.2s ease-in-out infinite;
 }
@@ -133,13 +142,6 @@
   max-width: 60px;
   height: 100%;
   object-fit: contain;
-}
-
-.unknown-power {
-  color: #fff;
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 @keyframes dice-shake {
@@ -216,6 +218,10 @@
     height: 6px;
   }
 
+  .unknown-die {
+    font-size: 22px;
+  }
+
   .dice-button {
     width: 90%;
     min-width: 0;
@@ -236,9 +242,6 @@
     max-width: 40px;
   }
 
-  .unknown-power {
-    font-size: 22px;
-  }
 }
 
 /* Móviles: el botón del dado es muy angosto, el texto puede ocupar dos líneas */

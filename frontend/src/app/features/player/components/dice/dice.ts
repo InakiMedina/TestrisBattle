@@ -30,6 +30,7 @@ export class Dice implements OnDestroy {
   readonly powers = input<Power[]>([]);
   readonly opponent = input(false);
   readonly showRollButton = input(true);
+  readonly gameOver = input(false);
   readonly canRoll = input(false);
   readonly rolling = input(false);
   readonly roll = input<DiceRoll | null>(null);
@@ -40,7 +41,7 @@ export class Dice implements OnDestroy {
   protected readonly face = computed(() => (this.rolling() ? this.spinningFace() : (this.roll()?.face ?? 0)));
   protected readonly power = computed<Power | null>(() => {
     const roll = this.roll();
-    if (!roll || this.rolling()) return null;
+    if (!roll || this.rolling() || this.gameOver()) return null;
     return this.powers().find((power) => power.id === roll.powerId) ?? null;
   });
   protected readonly pipPositions = [0, 1, 2, 3, 4, 5, 6, 7, 8];

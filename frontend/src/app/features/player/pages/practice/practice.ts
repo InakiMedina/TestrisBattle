@@ -11,11 +11,10 @@ import { GameOver } from '../../components/game-over/game-over';
 import { GameData } from '../../components/game-data/game-data';
 import {
   EMPTY_GAME_DATA_STATS,
+  POINTS_REQUIRED_FOR_POWER,
   type GameDataStats,
 } from '../../components/game-data/game-data.model';
 import { NextPieces } from '../../components/next-pieces/next-pieces';
-
-const PRACTICE_POINTS_REQUIRED_FOR_POWER = 150;
 
 @Component({
   selector: 'app-practice',
@@ -45,7 +44,7 @@ export class Practice {
       highScore: user?.stats.highest_score_solo ?? EMPTY_GAME_DATA_STATS.highScore,
       pointsToNextPower: Math.max(
         0,
-        PRACTICE_POINTS_REQUIRED_FOR_POWER - (gameStats.score - this.practicePowerBase()),
+        POINTS_REQUIRED_FOR_POWER - (gameStats.score - this.practicePowerBase()),
       ),
     };
   });
@@ -65,6 +64,9 @@ export class Practice {
 
   reportGameOver(stats: PlayerStats): void {
     this.gameStats.set(stats);
+    this.practicePowerBase.set(stats.score);
+    this.activePowerId.set(null);
+    this.activePowerActionId = null;
     this.gameOverVisible.set(true);
   }
 

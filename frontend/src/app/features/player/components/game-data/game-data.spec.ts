@@ -94,7 +94,8 @@ describe('GameData', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('.dice-face')).not.toBeNull();
-    expect(root.querySelector('.unknown-power')?.textContent?.trim()).toBe('?');
+    expect(root.querySelector('.random-power')).not.toBeNull();
+    expect(root.querySelector('.unknown-power')).toBeNull();
     expect(root.querySelector('.dice-button')).toBeNull();
 
     fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
@@ -117,6 +118,26 @@ describe('GameData', () => {
     fixture.detectChanges();
     expect(root.querySelector('.random-power img')).not.toBeNull();
     expect(root.querySelector('.dice-face.rolling')).toBeNull();
+  });
+
+  it('cancels a Practice roll when the game ends during its animation', async () => {
+    vi.useFakeTimers();
+    fixture.componentRef.setInput('mode', 'practice');
+    fixture.componentRef.setInput('powers', ALL_POWERS);
+    fixture.componentRef.setInput('stats', { ...EMPTY_GAME_DATA_STATS, pointsToNextPower: 0 });
+    const powerRolled = vi.fn();
+    fixture.componentInstance.powerRolled.subscribe(powerRolled);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dice-face.rolling')).not.toBeNull();
+
+    fixture.componentRef.setInput('gameOver', true);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(900);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.dice-face.rolling')).toBeNull();
+    expect(powerRolled).not.toHaveBeenCalled();
   });
 
   it('actualiza las líneas cuando cambian las estadísticas', () => {

@@ -33,11 +33,12 @@
 
   <app-dice
     [opponent]="mode() === 'opponent'"
-    [showRollButton]="mode() === 'player'"
+    [showRollButton]="mode() === 'player' && !gameOver()"
     [powers]="powers()"
-    [canRoll]="mode() === 'player' && canRoll()"
+    [canRoll]="mode() === 'player' && !gameOver() && canRoll()"
     [rolling]="isRolling()"
     [roll]="displayedRoll()"
+    [gameOver]="gameOver()"
     [class.display-only]="mode() !== 'player'"
     (rollRequested)="rollRequested.emit()"
   />
