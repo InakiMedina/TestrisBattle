@@ -1,6 +1,6 @@
-import type { IAuthUser, Role } from '@shared/types/auth.types';
+import type { IAuthUser, IPublicBackground, Role } from '@shared/types/auth.types';
 
-export type { IAuthUser, Role };
+export type { IAuthUser, IPublicBackground, Role };
 
 export interface LoginCredentials {
   email: string;
@@ -20,4 +20,14 @@ export interface AuthResponse {
 
 export interface MeResponse {
   user: IAuthUser;
+}
+
+// Recuperación de contraseña (el envío del correo es simulado en el backend)
+export interface PasswordResetRequestResponse {
+  message: string;
+  demoCode: string;
+}
+
+export interface MessageResponse {
+  message: string;
 }

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { HttpError } from '../types/httpError';
+import { getUsernameError } from '../utils/username';
 
 // Esta parte quizá haya que borrarla después porque de todas formas ya validamos en signin los datos ingresados del lado del cliente
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,11 +17,25 @@ export function validateObjectId(req: Request, _res: Response, next: NextFunctio
   next();
 }
 
+export function validateBackgroundId(req: Request, _res: Response, next: NextFunction) {
+  if (!Types.ObjectId.isValid(String(req.params.backgroundId))) {
+    return next(new HttpError(400, 'ID de fondo inválido'));
+  }
+  next();
+}
+
+// Valores aceptados para `background`:
+//   ''                      → fondo por defecto de la aplicación
+//   '/backgrounds/<archivo>' → uno de los fondos predeterminados del frontend
+//   'custom:<id>'           → uno de los fondos personalizados del usuario
+const BACKGROUND_REGEX = /^(|\/backgrounds\/[\w.-]+|custom:[a-f\d]{24})$/i;
+
 export function validateCreateUser(req: Request, _res: Response, next: NextFunction) {
   const { username, email, password } = req.body ?? {};
 
-  if (!isString(username) || username.trim().length < 2) {
-    return next(new HttpError(400, 'El nombre de usuario debe tener al menos 2 caracteres'));
+  const usernameError = getUsernameError(username);
+  if (usernameError) {
+    return next(new HttpError(400, usernameError));
   }
   if (!isString(email) || !EMAIL_REGEX.test(email.trim())) {
     return next(new HttpError(400, 'Correo electrónico inválido'));
@@ -32,22 +47,21 @@ export function validateCreateUser(req: Request, _res: Response, next: NextFunct
 }
 
 export function validateUpdateUser(req: Request, _res: Response, next: NextFunction) {
-  const { username, email, profilePicture, background } = req.body ?? {};
+  // profilePicture ya no se acepta aquí: se gestiona con /users/:id/profile-picture (S3).
+  const { username, email, background } = req.body ?? {};
 
-  if (username === undefined && email === undefined && profilePicture === undefined && background === undefined) {
+  if (username === undefined && email === undefined && background === undefined) {
     return next(new HttpError(400, 'No se envió ningún campo modificable'));
   }
-  if (username !== undefined && (!isString(username) || username.trim().length < 2)) {
-    return next(new HttpError(400, 'El nombre de usuario debe tener al menos 2 caracteres'));
+  if (username !== undefined) {
+    const usernameError = getUsernameError(username);
+    if (usernameError) return next(new HttpError(400, usernameError));
   }
   if (email !== undefined && (!isString(email) || !EMAIL_REGEX.test(email.trim()))) {
     return next(new HttpError(400, 'Correo electrónico inválido'));
   }
-  if (profilePicture !== undefined && !isString(profilePicture)) {
-    return next(new HttpError(400, 'profilePicture debe ser texto'));
-  }
-  if (background !== undefined && !isString(background)) {
-    return next(new HttpError(400, 'background debe ser texto'));
+  if (background !== undefined && (!isString(background) || !BACKGROUND_REGEX.test(background))) {
+    return next(new HttpError(400, 'background no es un fondo válido'));
   }
   next();
 }
@@ -61,4 +75,31 @@ export function validateChangePassword(req: Request, _res: Response, next: NextF
     return next(new HttpError(400, 'La nueva contraseña debe tener entre 8 y 72 bytes'));
   }
   next();
+}
+// --- Recuperación de contraseña ---------------------------------------------------
+
+export function validatePasswordResetEmail(req: Request, _res: Response, next: NextFunction) {
+  const { email } = req.body ?? {};
+  if (!isString(email) || !EMAIL_REGEX.test(email.trim())) {
+    return next(new HttpError(400, 'Correo electrónico inválido'));
+  }
+  next();
+}
+
+export function validatePasswordResetCode(req: Request, _res: Response, next: NextFunction) {
+  const { email, code } = req.body ?? {};
+  if (!isString(email) || !EMAIL_REGEX.test(email.trim())) {
+    return next(new HttpError(400, 'Correo electrónico inválido'));
+  }
+  if (!isString(code) || code.trim().length === 0) {
+    return next(new HttpError(400, 'Debes enviar el código'));
+  }
+  next();
+}
+
+export function validateForgottenPasswordChange(req: Request, res: Response, next: NextFunction) {
+  if (!validPassword(req.body?.newPassword)) {
+    return next(new HttpError(400, 'La contraseña debe tener entre 8 y 72 bytes'));
+  }
+  validatePasswordResetCode(req, res, next);
 }

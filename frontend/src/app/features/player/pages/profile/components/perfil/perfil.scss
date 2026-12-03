@@ -63,13 +63,18 @@
   stroke-linecap: round;
 }
 
-/* Lápiz para cambiar la foto */
+/* Botones de la foto (eliminar y cambiar) */
 
-.edit-image {
+.acciones-imagen {
   position: absolute;
   top: 5px;
   right: 7px;
 
+  display: flex;
+  gap: 4px;
+}
+
+.edit-image {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -85,6 +90,11 @@
   cursor: pointer;
 }
 
+.edit-image:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 .edit-image svg {
   width: 17px;
   height: 17px;
@@ -95,7 +105,7 @@
   stroke-linejoin: round;
 }
 
-/* Nombre real debajo de la foto */
+/* Nombre de jugador debajo de la foto */
 
 .nombre-real {
   display: flex;
@@ -116,6 +126,8 @@
   overflow-wrap: anywhere;
 }
 
+/* Campo para editar el nombre de usuario */
+
 .nombre-real-input {
   width: 100%;
   min-width: 0;
@@ -131,7 +143,11 @@
   outline: none;
 }
 
-/* Lápiz para editar el nombre real */
+.nombre-real-input[aria-invalid='true'] {
+  border-color: #ff6b6b;
+}
+
+/* Lápiz para editar el nombre de usuario */
 
 .edit-real {
   display: flex;
@@ -149,6 +165,11 @@
   cursor: pointer;
 }
 
+.edit-real:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 .edit-real svg {
   width: 17px;
   height: 17px;
@@ -159,10 +180,21 @@
   stroke-linejoin: round;
 }
 
-/* Efectos de los lápices */
+/* Error del nombre de usuario */
 
-.edit-real:hover,
-.edit-image:hover {
+.nombre-error {
+  width: 100%;
+  margin: 4px 0 0;
+
+  color: #ff6b6b;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+/* Efecto de los lápices */
+
+.edit-real:hover:not(:disabled),
+.edit-image:hover:not(:disabled) {
   color: var(--app-accent-color);
 }
 
@@ -240,10 +272,7 @@
     height: 95px;
   }
 
-  .nombre-real {
-    font-size: 11px;
-  }
-
+  .nombre-real,
   .nombre-real-input {
     font-size: 11px;
   }

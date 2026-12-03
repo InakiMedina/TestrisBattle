@@ -50,8 +50,10 @@ export class Preloader extends Scene
         // Pasamos a la escena MainMenu. También podríamos utilizar una transición,
         // como un desvanecimiento de la cámara.
 
-        // En el modo 1 vs 1 no hay menú: Angular inicia la partida cuando ambos jugadores están listos.
-        if (this.registry.get(REGISTRY.mode) === 'versus') {
+        // En el modo 1 vs 1 (y en el tablero del rival) no hay menú: Angular inicia
+        // la partida cuando ambos jugadores están listos.
+        const mode = this.registry.get(REGISTRY.mode);
+        if (mode === 'versus' || mode === 'spectator') {
             this.scene.start('Game');
             return;
         }

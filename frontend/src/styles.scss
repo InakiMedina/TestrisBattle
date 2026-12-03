@@ -6,6 +6,31 @@
   --app-surface-background-solid: #35334f;
   --app-deep-background: #191820;
   --app-accent-color: #24d5d8;
+
+  /*
+   * Bordes del recuadro del menú lateral (navbar), medidos desde arriba y desde
+   * abajo de la pantalla. Los usa la barra para colocar el menú y la vista 1 vs 1
+   * para alinear los tableros con él.
+   */
+  --nav-menu-top: 101px;
+  --nav-menu-bottom: 86px;
+  /* Distancia del botón "Cerrar sesión" al borde inferior. */
+  --nav-logout-bottom: 20px;
+}
+
+/* Pantallas bajas (por ejemplo con zoom alto): menos espacio arriba y abajo del menú. */
+@media (max-height: 760px) {
+  :root {
+    --nav-menu-top: 60px;
+    --nav-menu-bottom: 58px;
+    --nav-logout-bottom: 10px;
+  }
+}
+
+@media (max-height: 520px) {
+  :root {
+    --nav-menu-top: 47px;
+  }
 }
 
 html,

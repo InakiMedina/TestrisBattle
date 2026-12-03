@@ -2,6 +2,8 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../auth/auth.service';
+import { MatchActivityService } from '../../realtime/match-activity.service';
+import { ProfileDataService } from '../../../services/profile-data.service';
 
 interface NavbarItem {
   label: string;
@@ -22,6 +24,9 @@ interface NavbarItem {
 })
 export class Navbar {
   private readonly auth = inject(AuthService);
+  private readonly matchActivity = inject(MatchActivityService);
+
+  private readonly profileData = inject(ProfileDataService);
 
   private readonly playerNavigationItems: NavbarItem[] = [
     {
@@ -43,10 +48,10 @@ export class Navbar {
       activeIcon: '/navbar/profile-active.png',
     },
     {
-      label: 'Historial',
-      route: '/history',
-      defaultIcon: '/navbar/history.png',
-      activeIcon: '/navbar/history-active.png',
+      label: 'Ranking',
+      route: '/ranking',
+      defaultIcon: '/navbar/ranking.png',
+      activeIcon: '/navbar/ranking-active.png',
     },
   ];
 
@@ -66,8 +71,8 @@ export class Navbar {
     {
       label: 'Stats',
       route: '/admin/stats',
-      defaultIcon: '/navbar/history.png',
-      activeIcon: '/navbar/history-active.png',
+      defaultIcon: '/navbar/ranking.png',
+      activeIcon: '/navbar/rankig-active.png',
     },
   ];
 
@@ -83,8 +88,12 @@ export class Navbar {
   });
 
   // Al cerrar sesión, RealtimeService también cierra la conexión en tiempo real.
-  logout(): void {
-    this.auth.logout();
+  async logout(): Promise<void> {
+    const result = await this.matchActivity.requestLeave();
+    if (result === 'continue'){
+      this.profileData.clearCache();
+      this.auth.logout();
+    }
   }
 
   toggleMenu(): void {

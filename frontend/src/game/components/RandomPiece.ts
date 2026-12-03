@@ -1,6 +1,7 @@
 import { Scene, GameObjects } from 'phaser';
-import { HEADER_ROWS, SQUARE_SIZE } from '../constants';
-import type { ActivePiece, PieceType } from '../logic/TetrisEngine';
+import { SQUARE_SIZE } from '../constants';
+import type { ActivePiece } from './ActivePiece';
+import type { PieceType } from '../logic/piece-data';
 
 /** Frame de un solo cuadro (68 px) de cada pieza en el atlas 'pieces'. */
 export const CELL_FRAMES: Record<PieceType, string> = {
@@ -28,8 +29,9 @@ export function createCell(scene: Scene, frame: string): GameObjects.Image {
 export class RandomPiece extends GameObjects.Container {
 	private readonly cells: GameObjects.Image[];
 
-	constructor (scene: Scene, alpha = 1) {
-		super(scene, 0, HEADER_ROWS * SQUARE_SIZE);
+	/** @param boardTop Posición vertical (px) donde empieza el tablero. */
+	constructor (scene: Scene, boardTop: number, alpha = 1) {
+		super(scene, 0, boardTop);
 		this.cells = Array.from({ length: 4 }, () => createCell(scene, CELL_FRAMES.I));
 		this.add(this.cells);
 		this.setAlpha(alpha);

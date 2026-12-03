@@ -2,14 +2,16 @@
 import { Routes } from '@angular/router';
 import { Login } from './features/player/pages/login/login';
 import { Signin } from './features/player/pages/signin/signin';
+import { ForgotPassword } from './features/player/pages/forgot-password/forgot-password';
 import { PerfilPage } from './features/player/pages/profile/perfil-page';
-import { History } from './features/player/pages/history/history';
+import { Ranking } from './features/player/pages/ranking/ranking';
 import { Forbidden } from './features/errors/pages/forbidden/forbidden/forbidden';
 import { NotFound } from './features/errors/pages/not-found/not-found/not-found';
 import { MainLayout } from './shared/layouts/main-layout/main-layout';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
 import { roleGuard } from './core/auth/role.guard';
+import { matchActivityGuard } from './core/realtime/match-activity.guard';
 
 export const routes: Routes = [
 	{
@@ -32,8 +34,8 @@ export const routes: Routes = [
 				data: { roles: ['usuario'] },
 			},
 			{
-				path: 'history',
-				component: History,
+				path: 'ranking',
+				component: Ranking,
 				canActivate: [roleGuard],
 				data: { roles: ['usuario'] },
 			},
@@ -48,6 +50,7 @@ export const routes: Routes = [
 				// Carga diferida: Phaser solo se descarga al entrar a esta vista.
 				loadComponent: () =>
 					import('./features/player/pages/versus/versus').then((m) => m.Versus),
+				canDeactivate: [matchActivityGuard],
 				canActivate: [roleGuard],
 				data: { roles: ['usuario'] },
 			},
@@ -90,6 +93,11 @@ export const routes: Routes = [
 	{
 		path: 'signin',
 		component: Signin,
+		canActivate: [guestGuard]
+	},
+	{
+		path: 'forgot-password',
+		component: ForgotPassword,
 		canActivate: [guestGuard]
 	},
 	{

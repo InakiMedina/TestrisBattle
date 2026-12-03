@@ -3,66 +3,19 @@
   <!-- Panel del jugador local -->
   <section class="player-side player-one" aria-label="Tus estadísticas">
 
-    <div class="score-panel">
-      <h3>Score</h3>
-      <div class="score-value">{{ myStats().score }}</div>
-
-      <div class="score-stat">
-        <span>Level:</span>
-        <strong>{{ myStats().level }}</strong>
-      </div>
-
-      <div class="score-stat">
-        <span>Lines:</span>
-        <strong>{{ myStats().lines }}</strong>
-      </div>
-
-      <div class="score-stat">
-        <span>High:</span>
-        <strong>{{ myHigh() }}</strong>
-      </div>
-
-      <div class="next-power-label">Points for next power:</div>
-      <div class="next-power-value">
-        {{ puntosSiguientePoder(myStats().score) }}
-      </div>
-
-      <!-- Dado -->
-      <div class="dice">
-        <img
-          [src]="imagenDado()"
-          [class.rolling]="animandoDado()"
-          alt="Resultado de tu dado"
-        />
-      </div>
-
-      <button
-        class="dice-button"
-        type="button"
-        (click)="lanzarDado()"
-        [disabled]="animandoDado()"
-      >
-        {{ animandoDado() ? 'Lanzando...' : 'Lanzar dado' }}
-      </button>
-
-      <!-- Poder seleccionado -->
-      <div class="random-power">
-        <img
-          [src]="poder()?.image ?? '/power/none.png'"
-          [alt]="poder()?.name ?? 'Sin poder seleccionado'"
-        />
-      </div>
-    </div>
+    <app-game-data
+      mode="player"
+      [stats]="store.myStats()"
+      [powers]="powers"
+      [gameOver]="store.phase() === 'finished' || !!store.me()?.finished"
+      [canRoll]="store.canRoll()"
+      [rolling]="store.rolling()"
+      [roll]="store.me()?.lastRoll ?? null"
+      (rollRequested)="store.rollDice()"
+    />
 
     <!-- Próximas piezas -->
-    <div class="next-panel">
-      <h3>Next</h3>
-      @if (showBoard()) {
-        <app-next-pieces [pieces]="nextPieces()" />
-      } @else {
-        <p class="panel-hint">Inicia una partida</p>
-      }
-    </div>
+    <app-next-pieces [pieces]="store.nextPieces()" [showPieces]="store.showBoard()" />
 
   </section>
 
@@ -71,13 +24,17 @@
 
     <div class="game-board">
 
-      @if (showBoard()) {
+      @if (store.showBoard()) {
         <phaser-game
+          #myGame
           mode="versus"
           [running]="store.isPlaying() && !store.me()?.finished"
           [initialStats]="store.resumeStats()"
+          [initialBoard]="store.resumeBoard()"
           (statsChange)="store.reportStats($event)"
-          (nextChange)="nextPieces.set($event)"
+          (boardChange)="store.reportBoard($event)"
+          (powerRequest)="store.rollDice()"
+          (nextChange)="store.reportNextPieces($event)"
           (gameOver)="store.reportGameOver($event)"
         />
 
@@ -88,22 +45,15 @@
         }
 
         @if (store.result(); as result) {
-          <div class="board-overlay" role="status">
-            <p class="result result--{{ result.outcome }}">
-              @switch (result.outcome) {
-                @case ('won') { ¡Ganaste! }
-                @case ('lost') { Perdiste }
-                @default { Partida cancelada }
-              }
-            </p>
-            <p class="result-detail">
-              Motivo: {{ reasonLabels[result.reason] }}<br />
-              Tú {{ myStats().score }} — {{ opponentStats().score }} {{ store.opponent()?.username }}
-            </p>
-            <button class="action-button" type="button" (click)="store.leaveMatch()">
-              Volver
-            </button>
-          </div>
+          <app-game-over
+            mode="versus"
+            [result]="result"
+            [score]="store.myStats().score"
+            [playerName]="store.me()?.username ?? ''"
+            [opponentName]="store.opponent()?.username ?? ''"
+            [opponentScore]="store.opponentStats().score"
+            (closed)="store.closeResult()"
+          />
         } @else if (store.me()?.finished) {
           <div class="board-overlay">
             <p class="result">Tablero lleno</p>
@@ -158,6 +108,15 @@
         </div>
       }
 
+      <!-- Acciones que dependen de la conexión -->
+      @if (!store.isConnected()) {
+        <p class="offline-message" role="alert">{{ offlineMessage }}</p>
+      }
+
+    </div>
+
+    <!-- Debajo del tablero, fuera del borde -->
+    <div class="board-actions">
       @if (store.view() === 'match' && store.phase() !== 'finished') {
         <button
           class="leave-button"
@@ -168,12 +127,6 @@
           Abandonar
         </button>
       }
-
-      <!-- Acciones que dependen de la conexión -->
-      @if (!store.isConnected()) {
-        <p class="offline-message" role="alert">{{ offlineMessage }}</p>
-      }
-
     </div>
 
   </section>
@@ -182,7 +135,13 @@
   <section class="board-column" aria-label="Estado del rival">
 
     <div class="game-board">
-      @if (store.opponent(); as rival) {
+      @if (store.showBoard() && store.opponent()) {
+        <!-- Durante la partida solo se ve su tablero: su nombre está en el panel lateral
+             y su desconexión se avisa arriba de la página. -->
+        <div class="rival-board">
+          <phaser-game mode="spectator" [spectator]="store.opponentView()" />
+        </div>
+      } @else if (store.opponent(); as rival) {
         <div class="rival-state" aria-live="polite">
           <p class="rival-name">{{ rival.username }}</p>
           <div class="rival-chips">
@@ -226,48 +185,25 @@
         </div>
       }
     </div>
+    <div class="board-actions" aria-hidden="true"></div>
   </section>
 
   <!-- Panel del rival -->
   <section class="player-side player-two" aria-label="Estadísticas del rival">
 
-    <div class="score-panel">
-      <h3>Score</h3>
-      <div class="score-value">{{ opponentStats().score }}</div>
-
-      <div class="score-stat">
-        <span>Level:</span>
-        <strong>{{ opponentStats().level }}</strong>
-      </div>
-
-      <div class="score-stat">
-        <span>Lines:</span>
-        <strong>{{ opponentStats().lines }}</strong>
-      </div>
-
-      <div class="score-stat">
-        <span>High:</span>
-        <strong>{{ opponentHigh() }}</strong>
-      </div>
-
-      <div class="next-power-label">Points for next power:</div>
-      <div class="next-power-value">
-        {{ puntosSiguientePoder(opponentStats().score) }}
-      </div>
-
-      <div class="dice">
-        <img src="/dice/1.png" alt="Dado del rival" />
-      </div>
-
-      <div class="random-power">
-        <img src="/power/none.png" alt="Poder del rival" />
-      </div>
-    </div>
-
-    <div class="next-panel">
-      <h3>Rival</h3>
-      <p class="panel-hint">{{ store.opponent()?.username ?? '—' }}</p>
-    </div>
+    <app-game-data
+      mode="opponent"
+      [stats]="store.opponentStats()"
+      [powers]="powers"
+      [gameOver]="store.phase() === 'finished' || !!store.opponent()?.finished"
+      [roll]="store.opponent()?.lastRoll ?? null"
+    />
+    <app-next-pieces
+      [opponent]="true"
+      [opponentName]="store.opponent()?.username ?? null"
+      [pieces]="store.opponentNextPieces()"
+      [showPieces]="store.showBoard()"
+    />
 
   </section>
 

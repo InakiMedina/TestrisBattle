@@ -1,8 +1,11 @@
 import bcrypt from 'bcryptjs';
 import type { IAuthUser } from '@shared/types/auth.types';
+import { History } from '../models/history.model';
 import { User } from '../models/user.model';
 import { HttpError } from '../types/httpError';
+import { isUserInMatchOrQueue } from '../realtime/socket';
 import { toPublicUser } from './user.mapper';
+import { CUSTOM_BACKGROUND_PREFIX, deleteAllUserFiles } from './userFiles.service';
 
 export const SALT_ROUNDS = 10;
 
@@ -15,7 +18,6 @@ export interface CreateUserInput {
 export interface UpdateUserInput {
   username?: string;
   email?: string;
-  profilePicture?: string;
   background?: string;
 }
 
@@ -71,7 +73,48 @@ export async function getUserById(id: string): Promise<IAuthUser> {
   return toPublicUser(user);
 }
 
+// Funcion para conectar Ranking en frontend: ejecuta la logica y consulta a mongoDB
+export async function getRanking() {
+  // Obtener los usuarios que tienen al menos una partida 1 vs 1 registrada.
+  const playerIds = await History.distinct('playerId', {
+    'games.0': { $exists: true },
+  });
+
+  // Obtener sus datos y ordenarlos por Elo, score e ID.
+  const users = await User.find({
+    _id: { $in: playerIds },
+  })
+    .select('_id username elo league stats.highest_score_rank')
+    .sort({
+      elo: -1,
+      'stats.highest_score_rank': -1,
+      _id: 1,
+    })
+    .lean();
+
+  return users.map((user) => ({
+    id: String(user._id),
+    username: user.username,
+    elo: user.elo,
+    league: user.league,
+    bestScore: user.stats?.highest_score_rank ?? 0,
+  }));
+}
+
+
 export async function updateUser(id: string, data: UpdateUserInput): Promise<IAuthUser> {
+  // El nombre no puede cambiar mientras el usuario busca rival o juega una partida.
+  if (data.username !== undefined && isUserInMatchOrQueue(id)) {
+    throw new HttpError(409, 'No puedes cambiar tu nombre mientras estás en una partida.');
+  }
+
+  // Un fondo personalizado solo puede seleccionarse si pertenece al usuario.
+  if (data.background?.startsWith(CUSTOM_BACKGROUND_PREFIX)) {
+    const backgroundId = data.background.slice(CUSTOM_BACKGROUND_PREFIX.length);
+    const owns = await User.exists({ _id: id, 'customBackgrounds._id': backgroundId });
+    if (!owns) throw new HttpError(400, 'El fondo seleccionado no existe');
+  }
+
   try {
     const user = await User.findByIdAndUpdate(
       id,
@@ -104,4 +147,9 @@ export async function deleteUser(id: string, requesterId: string): Promise<void>
   }
   const user = await User.findByIdAndDelete(id);
   if (!user) throw new HttpError(404, 'Usuario no encontrado');
+
+  // También se eliminan sus archivos de S3 (foto de perfil y fondos personalizados)
+  // y su historial de partidas. Sus partidas siguen en el historial de sus rivales.
+  await deleteAllUserFiles(user);
+  await History.deleteOne({ playerId: id });
 }

@@ -1,0 +1,45 @@
+<section class="score-panel">
+  <h3>{{ stats().username || '—' }}</h3>
+
+  <div class="score-stat">
+    <span>Score:</span>
+    <strong class="score-value">{{ stats().score }}</strong>
+  </div>
+
+  <div class="score-stat">
+    <span>Level:</span>
+    <strong>{{ stats().level }}</strong>
+  </div>
+
+  <div class="score-stat">
+    <span>Elo:</span>
+    <strong>{{ stats().elo }}</strong>
+  </div>
+
+  <div class="score-stat">
+    <span>Lines:</span>
+    <strong>{{ stats().lines }}</strong>
+  </div>
+
+  <div class="score-stat">
+    <span>High score:</span>
+    <strong>{{ stats().highScore }}</strong>
+  </div>
+
+  <div class="next-power-label">Points for next power:</div>
+  <div class="next-power-value">
+    {{ stats().pointsToNextPower }}
+  </div>
+
+  <app-dice
+    [opponent]="mode() === 'opponent'"
+    [showRollButton]="mode() === 'player' && !gameOver()"
+    [powers]="powers()"
+    [canRoll]="mode() === 'player' && !gameOver() && canRoll()"
+    [rolling]="isRolling()"
+    [roll]="displayedRoll()"
+    [gameOver]="gameOver()"
+    [class.display-only]="mode() !== 'player'"
+    (rollRequested)="rollRequested.emit()"
+  />
+</section>

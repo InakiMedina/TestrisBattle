@@ -42,13 +42,187 @@
           }
         }
       }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: pedir el código",
+        "description": "Paso 1 de la recuperación de contraseña. El proyecto no tiene servicio de correo: el envío es simulado y el código es el mismo para todos los usuarios (12345x). La respuesta lo incluye en demoCode para que la vista lo muestre como aviso de demostración.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El correo está registrado; se \"envió\" el código.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El correo no es válido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Correo electrónico inválido"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password/verify": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: verificar el código",
+        "description": "Paso 2. Revisa que el correo exista y que el código sea correcto. No inicia sesión.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyResetCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Código correcto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el código, el correo no es válido o el código es incorrecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "El código es incorrecto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password/change": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Recuperar contraseña: guardar la nueva contraseña",
+        "description": "Paso 3. Vuelve a revisar el código, guarda la nueva contraseña (8 a 72 bytes) e inicia sesión: responde igual que el login.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeForgottenPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Contraseña actualizada; sesión iniciada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta un dato, la contraseña no es válida o el código es incorrecto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "El código es incorrecto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El correo no está registrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilesErrorResponse"
+                },
+                "example": {
+                  "message": "Ese correo no está registrado"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
           "email": {
             "type": "string",
@@ -77,6 +251,97 @@
           "error": {
             "type": "string",
             "example": "invalid login"
+          }
+        }
+      },
+      "ForgotPasswordRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          }
+        }
+      },
+      "ForgotPasswordResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Te enviamos un código a tu correo"
+          },
+          "demoCode": {
+            "type": "string",
+            "description": "Código de demostración (siempre el mismo).",
+            "example": "12345x"
+          }
+        }
+      },
+      "VerifyResetCodeRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "12345x"
+          }
+        }
+      },
+      "AuthSessionResponse": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "JWT de sesión."
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicUser"
+          }
+        }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Contraseña actualizada. Inicia sesión con tu nueva contraseña."
+          }
+        }
+      },
+      "ChangeForgottenPasswordRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "code": {
+            "type": "string",
+            "example": "12345x"
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 8,
+            "example": "nueva-clave"
           }
         }
       }

@@ -10,13 +10,15 @@ import type {
   IAuthUser,
   LoginCredentials,
   MeResponse,
+  MessageResponse,
+  PasswordResetRequestResponse,
   RegisterData,
   Role,
 } from './auth.models';
 
 const TOKEN_KEY = 'tetris_token';
 const SESSION_EXPIRED_MESSAGE = 'Tu sesión expiró o ya no es válida. Inicia sesión de nuevo.';
-const PUBLIC_ROUTES = ['/login', '/signin'];
+const PUBLIC_ROUTES = ['/login', '/signin', '/forgot-password'];
 const MAX_TIMER_MS = 2_000_000_000; // setTimeout no admite retrasos mayores a ~24 días
 
 function readStoredToken(): string | null {
@@ -101,6 +103,56 @@ export class AuthService {
         tap(({ token, user }) => this.startSession(token, user)),
         map(({ user }) => user),
       );
+  }
+
+  // Recuperación de contraseña, paso 1: revisa que el correo esté registrado y
+  // "envía" el código (simulado: la respuesta trae el código de demostración).
+  requestPasswordReset(email: string): Observable<PasswordResetRequestResponse> {
+    return this.http.post<PasswordResetRequestResponse>(
+      `${environment.apiUrl}/auth/forgot-password`,
+      { email },
+      { context: this.skipUnauthorizedContext() },
+    );
+  }
+
+  // Paso 2: revisa que el código sea correcto (no inicia sesión).
+  verifyPasswordResetCode(email: string, code: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(
+      `${environment.apiUrl}/auth/forgot-password/verify`,
+      { email, code },
+      { context: this.skipUnauthorizedContext() },
+    );
+  }
+
+  // Paso 3: guarda la nueva contraseña e inicia sesión con ella.
+  changePassword(email: string, code: string, newPassword: string): Observable<IAuthUser> {
+    return this.http
+      .post<AuthResponse>(
+        `${environment.apiUrl}/auth/forgot-password/change`,
+        { email, code, newPassword },
+        { context: this.skipUnauthorizedContext() },
+      )
+      .pipe(
+        tap(({ token, user }) => this.startSession(token, user)),
+        map(({ user }) => user),
+      );
+  }
+
+  // Reemplaza el usuario en memoria con la versión que devolvió el backend
+  // (por ejemplo, después de cambiar la foto de perfil o el fondo).
+  updateCurrentUser(user: IAuthUser): void {
+    if (!this.userState()) return;
+    this.userState.set(user);
+  }
+
+  // Vuelve a pedir el usuario al servidor (por ejemplo, después de una partida,
+  // cuando cambian su elo, su liga y sus estadísticas).
+  refreshCurrentUser(): Observable<void> {
+    if (!this.userState()) return of(undefined);
+    return this.http.get<MeResponse>(`${environment.apiUrl}/auth/me`).pipe(
+      tap(({ user }) => this.updateCurrentUser(user)),
+      map(() => undefined),
+    );
   }
 
   logout(): void {

@@ -10,10 +10,17 @@ import {
     viewChild,
 } from "@angular/core";
 import Phaser from "phaser";
-import type { PlayerStats } from "@shared/types/realtime.types";
+import type { BoardSnapshot, PlayerStats } from "@shared/types/realtime.types";
+import type { PowerId } from "@shared/types/user.types";
 import StartGame from "../game/main";
 import { EventBus } from "../game/EventBus";
-import { GAME_EVENTS, REGISTRY, type GameMode } from "../game/constants";
+import {
+    GAME_EVENTS,
+    REGISTRY,
+    type GameMode,
+    type PowerResolution,
+    type SpectatorState,
+} from "../game/constants";
 import type { PieceType } from "../game/logic/TetrisEngine";
 
 let nextInstanceId = 0;
@@ -33,16 +40,27 @@ let nextInstanceId = 0;
 })
 export class PhaserGame
 {
-    /** 'practice' muestra el menú con Play; 'versus' arranca directo y lo controla Angular. */
+    /**
+     * 'practice' muestra el menú con Play; 'versus' arranca directo y lo controla Angular;
+     * 'spectator' solo dibuja el tablero del rival.
+     */
     readonly mode = input<GameMode>('practice');
     /** Solo en 'versus': el juego avanza mientras sea true. */
     readonly running = input(true);
     /** Puntaje inicial (para retomar una partida). Se lee al crear el juego. */
     readonly initialStats = input<PlayerStats | null>(null);
+    /** Tablero inicial (para retomar una partida). Se lee al crear el juego. */
+    readonly initialBoard = input<BoardSnapshot | null>(null);
+    /** Solo en 'spectator': estado del rival a dibujar. */
+    readonly spectator = input<SpectatorState | null>(null);
 
     readonly statsChange = output<PlayerStats>();
     readonly nextChange = output<PieceType[]>();
     readonly gameOver = output<PlayerStats>();
+    readonly boardChange = output<BoardSnapshot>();
+    readonly powerResolved = output<PowerResolution>();
+    /** Se presionó la tecla Q para lanzar el dado (solo en 'versus'). */
+    readonly powerRequest = output<void>();
 
     readonly containerId = `game-container-${++nextInstanceId}`;
 
@@ -67,6 +85,17 @@ export class PhaserGame
         }
     };
 
+    /** Aplica un poder a este tablero. */
+    applyPower (power: PowerId, actionId: number | null = null)
+    {
+        this.game?.events.emit(GAME_EVENTS.applyPower, { power, actionId } satisfies PowerResolution);
+    }
+
+    showMainMenu ()
+    {
+        this.scene?.scene.start('MainMenu');
+    }
+
     constructor ()
     {
         afterNextRender(() =>
@@ -77,11 +106,17 @@ export class PhaserGame
                 mode: this.mode(),
                 running: this.running(),
                 initialStats: this.initialStats(),
+                initialBoard: this.initialBoard(),
+                spectator: this.spectator(),
             });
 
             this.game.events.on(GAME_EVENTS.stats, (stats: PlayerStats) => this.statsChange.emit(stats));
             this.game.events.on(GAME_EVENTS.next, (next: PieceType[]) => this.nextChange.emit(next));
             this.game.events.on(GAME_EVENTS.over, (stats: PlayerStats) => this.gameOver.emit(stats));
+            this.game.events.on(GAME_EVENTS.board, (board: BoardSnapshot) => this.boardChange.emit(board));
+            this.game.events.on(GAME_EVENTS.powerRequest, () => this.powerRequest.emit());
+            this.game.events.on(GAME_EVENTS.powerResolved, (resolution: PowerResolution) =>
+                this.powerResolved.emit(resolution));
         });
 
         // Pasa a Phaser los cambios de `running` (inicio y fin de la partida en 1 vs 1).
@@ -89,6 +124,13 @@ export class PhaserGame
         {
             const running = this.running();
             this.game?.registry.set(REGISTRY.running, running);
+        });
+
+        // Pasa a Phaser el tablero del rival cada vez que cambia.
+        effect(() =>
+        {
+            const spectator = this.spectator();
+            this.game?.registry.set(REGISTRY.spectator, spectator);
         });
 
         inject(DestroyRef).onDestroy(() =>
