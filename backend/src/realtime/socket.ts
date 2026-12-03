@@ -26,7 +26,7 @@ export const UNAUTHORIZED_CODE = 'UNAUTHORIZED';
 export function setupRealtime(httpServer: HttpServer) {
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(
     httpServer,
-    { cors: { origin: config.corsOrigin } },
+    { cors: { origin: config.corsOrigins } },
   );
 
   io.use(async (socket, next) => {

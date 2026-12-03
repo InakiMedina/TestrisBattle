@@ -1,4 +1,6 @@
 
+@use '../player-board-layout' as player-layout;
+
 :host {
   display: block;
   width: 100%;
@@ -8,21 +10,13 @@
 /* DISTRIBUCIÓN PRINCIPAL */
 
 .practice-container {
-  --board-frame: 9px;
-  --panel-width: clamp(118px, 11vw, 190px);
+  @include player-layout.sizing;
+
   --right-panel-width: clamp(380px, 31vw, 500px);
-  --gap: clamp(8px, 1.25vw, 20px);
-  --pad-x: clamp(10px, 1.5vw, 22px);
-  --nav-width: 185px;
-  --board-height-by-height: calc(
-    100dvh - var(--nav-menu-top) - var(--nav-menu-bottom) - 2 * var(--board-frame)
-  );
   --board-height-by-width: calc(
     100vw - var(--nav-width) - 2 * var(--pad-x) - var(--panel-width) - var(--right-panel-width) -
       2 * var(--gap) - 2 * var(--board-frame)
   );
-  --board-height: max(120px, min(var(--board-height-by-height), var(--board-height-by-width)));
-  --board-width: calc(var(--board-height) / 2);
 
   display: grid;
   grid-template-columns:
@@ -367,16 +361,6 @@
 
 /* RESPONSIVE: TABLETS */
 
-@media (max-width: 900px) {
-  .practice-container {
-    --board-frame: 8px;
-  }
-
-  .game-board {
-    border-width: 3px;
-  }
-}
-
 @media (max-width: 950px) {
   .practice-container {
     --panel-width: 100px;
@@ -424,6 +408,16 @@
     flex: 1 0 auto;
     min-height: 350px;
     overflow: visible;
+  }
+}
+
+@media (max-width: 900px) {
+  .practice-container {
+    @include player-layout.compact-board-frame;
+  }
+
+  .game-board {
+    border-width: 3px;
   }
 }
 

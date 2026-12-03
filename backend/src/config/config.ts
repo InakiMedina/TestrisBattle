@@ -8,13 +8,22 @@ function required(name: string): string {
   return value;
 }
 
+function readCorsOrigins(): string[] {
+  const origins = (process.env.CORS_ORIGIN || 'http://localhost:4200')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  if (origins.length === 0) throw new Error('CORS_ORIGIN debe incluir al menos un origen');
+  return origins;
+}
+
 interface Config {
   port: number;
   nodeEnv: string;
   mongoDBURL: string;
   jwtSecret: string;
   jwtExpiresIn: string;
-  corsOrigin: string;
+  corsOrigins: string[];
   seedAdminPassword: string;
   seedUserPassword: string;
   aws: {
@@ -33,7 +42,7 @@ const config: Config = {
   mongoDBURL: process.env.MONGODB_URL || '',
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '3h',
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:4200',
+  corsOrigins: readCorsOrigins(),
   seedAdminPassword: required('SEED_ADMIN_PASSWORD'),
   seedUserPassword: required('SEED_USER_PASSWORD'),
   // Opcional: sin estas variables el servidor arranca igual y los archivos
