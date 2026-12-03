@@ -2,6 +2,7 @@
 import { Routes } from '@angular/router';
 import { Login } from './features/player/pages/login/login';
 import { Signin } from './features/player/pages/signin/signin';
+import { ForgotPassword } from './features/player/pages/forgot-password/forgot-password';
 import { PerfilPage } from './features/player/pages/profile/perfil-page';
 import { Ranking } from './features/player/pages/ranking/ranking';
 import { Forbidden } from './features/errors/pages/forbidden/forbidden/forbidden';
@@ -92,6 +93,11 @@ export const routes: Routes = [
 	{
 		path: 'signin',
 		component: Signin,
+		canActivate: [guestGuard]
+	},
+	{
+		path: 'forgot-password',
+		component: ForgotPassword,
 		canActivate: [guestGuard]
 	},
 	{

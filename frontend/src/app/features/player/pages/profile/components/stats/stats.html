@@ -13,7 +13,7 @@
 
   <div class="historial-lista">
 
-    @for (partida of partidas; track $index) {
+    @for (partida of partidasPaginadas; track $index) {
 
       <article
         class="partida-item"
@@ -50,5 +50,38 @@
     }
 
   </div>
+
+  @if (totalPaginas > 1) {
+    <nav class="pagination" aria-label="Paginación del historial">
+      <button
+        type="button"
+        [disabled]="paginaActual === 1"
+        (click)="cambiarPagina(paginaActual - 1)"
+        aria-label="Página anterior"
+      >
+        &lt;
+      </button>
+
+      @for (pagina of paginas; track pagina) {
+        <button
+          type="button"
+          [class.active-page]="pagina === paginaActual"
+          [attr.aria-current]="pagina === paginaActual ? 'page' : null"
+          (click)="cambiarPagina(pagina)"
+        >
+          {{ pagina }}
+        </button>
+      }
+
+      <button
+        type="button"
+        [disabled]="paginaActual === totalPaginas"
+        (click)="cambiarPagina(paginaActual + 1)"
+        aria-label="Página siguiente"
+      >
+        &gt;
+      </button>
+    </nav>
+  }
 
 </section>

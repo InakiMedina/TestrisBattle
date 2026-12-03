@@ -21,3 +21,13 @@ export interface AuthResponse {
 export interface MeResponse {
   user: IAuthUser;
 }
+
+// Recuperación de contraseña (el envío del correo es simulado en el backend)
+export interface PasswordResetRequestResponse {
+  message: string;
+  demoCode: string;
+}
+
+export interface MessageResponse {
+  message: string;
+}

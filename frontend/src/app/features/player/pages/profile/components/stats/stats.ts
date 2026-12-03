@@ -1,7 +1,8 @@
-
-import { Component } from '@angular/core';
-import { Match } from '../../../../../../shared/interfaces/match-interface';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
+
+import { Match } from '../../../../../../shared/interfaces/match-interface';
+import { ProfileDataService } from '../../../../../../services/profile-data.service';
 
 
 @Component({
@@ -11,79 +12,72 @@ import { UpperCasePipe } from '@angular/common';
   templateUrl: './stats.html',
   styleUrl: './stats.scss',
 })
-export class Stats {
+export class Stats implements OnInit {
+  private readonly profileData = inject(ProfileDataService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  partidas: Match[] = [
-    {
-      nombreEnemigo: 'T-Spin_Wizard',
-      resultado: 'Victoria',
-      score: 58400,
-      fecha: '2026-10-18',
-      duracion: '06:21'
-    },
-    {
-      nombreEnemigo: 'MatrixGlitcher',
-      resultado: 'Derrota',
-      score: 19200,
-      fecha: '2026-10-17',
-      duracion: '02:44'
-    },
-    {
-      nombreEnemigo: 'BlockDropper99',
-      resultado: 'Victoria',
-      score: 74300,
-      fecha: '2026-10-17',
-      duracion: '08:12'
-    },
-    {
-      nombreEnemigo: 'line_clear_god',
-      resultado: 'Derrota',
-      score: 24100,
-      fecha: '2026-10-16',
-      duracion: '03:10'
-    },
-    {
-      nombreEnemigo: 'TacoDeAsada',
-      resultado: 'Victoria',
-      score: 51200,
-      fecha: '2026-10-16',
-      duracion: '05:50'
-    },
-    {
-      nombreEnemigo: 'T-Spin_Wizard',
-      resultado: 'Victoria',
-      score: 58400,
-      fecha: '2026-10-18',
-      duracion: '06:21'
-    },
-    {
-      nombreEnemigo: 'MatrixGlitcher',
-      resultado: 'Derrota',
-      score: 19200,
-      fecha: '2026-10-17',
-      duracion: '02:44'
-    },
-    {
-      nombreEnemigo: 'BlockDropper99',
-      resultado: 'Victoria',
-      score: 74300,
-      fecha: '2026-10-17',
-      duracion: '08:12'
-    },
-    {
-      nombreEnemigo: 'line_clear_god',
-      resultado: 'Derrota',
-      score: 24100,
-      fecha: '2026-10-16',
-      duracion: '03:10'
-    },
-    {
-      nombreEnemigo: 'TacoDeAsada',
-      resultado: 'Victoria',
-      score: 51200,
-      fecha: '2026-10-16',
-      duracion: '05:50'
+  partidas: Match[] = [];
+
+  // Paginación
+  readonly partidasPorPagina = 6;
+  readonly maxPartidas = 30;
+  paginaActual = 1;
+
+  ngOnInit(): void {
+    this.profileData.loadAll().subscribe({
+      next: (matches) => {
+        this.partidas = [...matches]
+          .sort(
+            (a, b) =>
+              new Date(b.startedAt).getTime() -
+              new Date(a.startedAt).getTime()
+          )
+          .slice(0, this.maxPartidas)
+          .map((partida) => ({
+            nombreEnemigo: partida.opponentUsername,
+            resultado:
+              partida.result === 'victoria' ? 'Victoria' : 'Derrota',
+            score: partida.score,
+            fecha: new Date(partida.startedAt).toLocaleDateString(),
+            duracion: partida.durationText,
+          }));
+
+        this.paginaActual = 1;
+
+        // le avisa a angular que debe actualizarse 
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('No se pudieron cargar las partidas', error);
+
+        // le avisa a angular que debe actualizarse 
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get partidasPaginadas(): Match[] {
+    const inicio = (this.paginaActual - 1) * this.partidasPorPagina;
+
+    return this.partidas.slice(inicio, inicio + this.partidasPorPagina);
+  }
+
+  get totalPaginas(): number {
+    return Math.ceil(this.partidas.length / this.partidasPorPagina);
+  }
+
+  get paginas(): number[] {
+    return Array.from(
+      { length: this.totalPaginas },
+      (_, index) => index + 1
+    );
+  }
+
+  cambiarPagina(pagina: number): void {
+    if (pagina < 1 || pagina > this.totalPaginas) {
+      return;
     }
-  ];
 
+    this.paginaActual = pagina;
+  }
 }
