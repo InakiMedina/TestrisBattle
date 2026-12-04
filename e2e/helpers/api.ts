@@ -59,7 +59,7 @@ export async function createTestUser(request: APIRequestContext): Promise<TestUs
   await ensureOk(response, 'Test user registration');
 
   const data = await response.json();
-  return { id: data.user._id, username, email, password, token: data.token };
+  return { id: data.user.id, username, email, password, token: data.token };
 }
 
 /* Acepta 404 sin fallar porque el usuario puede haber sido borrado en una prueba anterior */

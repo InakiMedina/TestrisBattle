@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { getEnvVar } from './env';
 
 /**
  * Función auxiliar que inicia sesión a través del formulario de login.
@@ -20,12 +21,9 @@ export async function loginByUI(page: Page, email: string, password: string): Pr
  * definidas en las variables de entorno.
 */
 export async function loginAsAdmin(page: Page): Promise<void> {
-  const email = process.env.E2E_ADMIN_EMAIL;
-  const password = process.env.E2E_ADMIN_PASSWORD;
-
-  if (!email || !password) {
-    throw new Error('Admin credentials are not defined in environment variables.');
-  }
+  /* La función getEnvVar lanza un error si la variable no está definida o está vacía. */
+  const email = getEnvVar('E2E_ADMIN_EMAIL');
+  const password = getEnvVar('E2E_ADMIN_PASSWORD');
 
   await loginByUI(page, email, password);
   await expect(page).toHaveURL(/\/admin\/users/);
