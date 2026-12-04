@@ -106,9 +106,24 @@
 
 // Imagen de los poderes
 .poder-imagen {
-  width: 65px;
-  height: 65px;
+  width: 55px;
+  height: 55px;
   object-fit: contain;
+}
+
+// Pestaña de poderes: los seis en una fila, en orden (sin podio).
+.ranking-podio.poderes-podio {
+  grid-template-columns: repeat(6, 1fr);
+
+  // Más específico que el orden del podio (más abajo) para mantener el orden de la lista.
+  .ranking-item.ranking-item {
+    order: 0;
+  }
+
+  .usos {
+    color: #d9d6e7;
+    font-size: 10px;
+  }
 }
 
 // Copas del Top puntos

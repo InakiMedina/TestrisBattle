@@ -8,7 +8,7 @@
       [class.activo]="vistaActiva === 'poderes'"
       (click)="cambiarVista('poderes')"
     >
-      Top mis Poderes más usados
+      Mis poderes más usados
     </button>
 
     <button
@@ -20,7 +20,7 @@
     </button>
   </nav>
 
-  <!-- TOP 3 DE PODERES -->
+  <!-- TODOS LOS PODERES, DEL MÁS AL MENOS USADO -->
   @if (vistaActiva === 'poderes') {
 
     <div class="ranking-content">
@@ -45,8 +45,6 @@
             </span>
 
           </article>
-        }@empty {
-          <p>Aún no has usado poderes.</p>
         }
 
       </div>
