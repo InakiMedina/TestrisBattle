@@ -47,6 +47,8 @@
   justify-content: stretch;
   gap: 12px;
   min-width: 0;
+  /* Los dos paneles laterales se estiran al alto de la fila: miden lo mismo. */
+  align-self: stretch;
   /* Miden lo mismo que el tablero, pero crecen si su contenido no cabe (pantallas bajas). */
   min-height: calc(var(--board-height) + 2 * var(--board-frame));
 }
