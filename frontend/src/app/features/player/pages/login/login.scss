@@ -1,5 +1,5 @@
 #login-section {
-    padding: 240px 20px;
+    padding: 80px 20px;
     background-image: url('/backgrounds/city_image.jpg');
     display: flex;
     justify-content: center;
@@ -7,31 +7,44 @@
 }
 
 .login-form-div {
-    width: 50%;
-    background-color: #ea0bea;
-    border: 1px solid #f1f1f1;
+    width: 30%;
+    background-color: #1a1a1a;
+    border: 3px solid rgb(141, 139, 139);
     border-radius: 12px;
 }
 
 .form-header {
-    margin: 20px 0px;
-    padding: 10px 0px;
     align-items: center;
-    border-bottom: 1px solid #f1f1f1;
+    border-bottom: 3px solid rgb(141, 139, 139);
     text-align: center;
 }
 
-.form-header h2 {
+.imagenlogo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.imagenlogo img {
+  max-width: 100%;
+  width: 500px;
+  height: auto;
+  object-fit: contain;
+}
+
+.form-header h5 {
     width: 100%;
     margin: 0;
-    font-size: 36px;
+    font-weight: lighter;
+    font-size: 30px;
+    color: white;
 }
 
 .login-form {
     margin: 10px 0px;
     padding: 0px 20px;
     display: flex;
-    border-bottom: 1px solid #f1f1f1;
+    border-bottom: 3px solid rgb(141, 139, 139);
     flex-direction: column;
     gap: 15px;
 }
@@ -43,25 +56,38 @@
 }
 
 .form-email-field, .form-password-field label{
-    font-size: 24px;
+    color: rgb(141, 139, 139);
+    font-weight: lighter;
+    font-size: 20px;
 }
 
 .error{
     font-size: 16px;
 }
 
-.forgot-password-link, .signin-link {
-    margin: 15px 0px;
+.forgot-password-link {
     text-align: right;
 }
 
-.forgot-password-link, .signin-link a {
-    font-weight: bold;
-    color: black;
+.signin-link {
+    margin: 30px 0px;
+    text-align: right;
+}
+
+.forgot-password-link a{
+    font-size: 14px;
+    font-weight: lighter;
+    color: #a90ffc;
+}
+
+.signin-link a{
+    font-size: 17px;
+    font-weight: lighter;
+    color: #dd7017;
 }
 
 .login-button {
-    margin: 20px;
+    margin-bottom: 20px;
     display: flex;
     justify-content: center;
 }
@@ -76,8 +102,8 @@ button {
 }
 
 button:hover {
-	background-color: white;
-	color: #ea0bea;
+	background-color: rgb(4, 84, 141);
+	color: white;
     font-weight: bold;
     cursor: pointer;
 }
