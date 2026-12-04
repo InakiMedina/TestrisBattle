@@ -23,3 +23,11 @@ export function validateEnv(): void {
     );
   }
 }
+
+export function getEnvVar(varName: string): string {
+  const value = process.env[varName];
+  if (!value) {
+    throw new Error(`Environment variable not found: ${varName}`);
+  }
+  return value;
+}
