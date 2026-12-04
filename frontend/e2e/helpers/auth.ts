@@ -12,7 +12,7 @@ export async function loginByUI(page: Page, email: string, password: string): Pr
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click();
 
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page).not.toHaveURL(/\/login/);
 }
 
 /** 
