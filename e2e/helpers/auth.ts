@@ -21,12 +21,9 @@ export async function loginByUI(page: Page, email: string, password: string): Pr
  * definidas en las variables de entorno.
 */
 export async function loginAsAdmin(page: Page): Promise<void> {
+  /* La función getEnvVar lanza un error si la variable no está definida o está vacía. */
   const email = getEnvVar('E2E_ADMIN_EMAIL');
   const password = getEnvVar('E2E_ADMIN_PASSWORD');
-
-  if (!email || !password) {
-    throw new Error('Admin credentials are not defined in environment variables.');
-  }
 
   await loginByUI(page, email, password);
   await expect(page).toHaveURL(/\/admin\/users/);
