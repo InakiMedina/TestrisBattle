@@ -44,7 +44,7 @@ export class Fondos implements OnInit, OnDestroy {
   fondos: Fondo[] = [
     { nombre: 'Ciudad', ruta: DEFAULT_BACKGROUND },
     { nombre: 'Galaxia azul', ruta: '/backgrounds/bg_1.jpg' },
-    { nombre: 'Nebulosa morada', ruta: '/backgrounds/bg_2.avif' },
+    { nombre: 'Nebulosa morada', ruta: '/backgrounds/bg_2.jpg' },
     { nombre: 'Espacio oscuro', ruta: '/backgrounds/bg_4.jpg' },
     { nombre: 'Nebulosa verde', ruta: '/backgrounds/bg_5.jpg' },
     { nombre: 'Galaxia roja', ruta: '/backgrounds/bg_6.jpg' }
