@@ -52,12 +52,8 @@ export class Ranking implements OnInit {
   }
 
   private cargarPoderes(): void {
+    // Sin estadísticas todavía: se muestran todos los poderes con 0 usos.
     const powers = this.auth.currentUser()?.stats.powers;
-
-    if (!powers) {
-      this.poderesMasUsados = [];
-      return;
-    }
 
     const datosPoderes: Omit<PoderRanking, 'posicion' | 'usos'>[] = [
       {
@@ -101,11 +97,10 @@ export class Ranking implements OnInit {
     this.poderesMasUsados = datosPoderes
       .map((poder) => ({
         ...poder,
-        usos: powers[poder.id as keyof typeof powers] ?? 0,
+        usos: powers?.[poder.id as keyof typeof powers] ?? 0,
       }))
-      .filter((poder) => poder.usos > 0)
+      // Todos los poderes, del más usado al menos usado.
       .sort((a, b) => b.usos - a.usos)
-      .slice(0, 3)
       .map((poder, index) => ({
         ...poder,
         posicion: index + 1,
