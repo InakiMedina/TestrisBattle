@@ -23,7 +23,7 @@ export class Stats implements OnInit {
   readonly maxPartidas = 30;
   paginaActual = 1;
 
-  ngOnInit(): void {
+  private cargarPartidas(): void {
     this.profileData.loadAll().subscribe({
       next: (matches) => {
         this.partidas = [...matches]
@@ -43,18 +43,24 @@ export class Stats implements OnInit {
           }));
 
         this.paginaActual = 1;
-
-        // le avisa a angular que debe actualizarse 
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('No se pudieron cargar las partidas', error);
-
-        // le avisa a angular que debe actualizarse 
         this.cdr.markForCheck();
       },
     });
   }
+
+  ngOnInit(): void {
+    this.cargarPartidas();
+
+    this.profileData.matchesUpdated$.subscribe(() => {
+      this.cargarPartidas();
+    });
+  }
+
+
 
   get partidasPaginadas(): Match[] {
     const inicio = (this.paginaActual - 1) * this.partidasPorPagina;

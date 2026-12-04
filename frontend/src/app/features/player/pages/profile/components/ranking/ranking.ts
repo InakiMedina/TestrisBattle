@@ -24,10 +24,17 @@ export class Ranking implements OnInit {
   mejoresPartidas: MejorPartida[] = [];
   poderesMasUsados: PoderRanking[] = [];
 
-  ngOnInit(): void {
+    ngOnInit(): void {
+    this.cargarRanking();
+
+    this.profileData.matchesUpdated$.subscribe(() => {
+      this.cargarRanking();
+    });
+  }
+
+  private cargarRanking(): void {
     this.profileData.loadAll().subscribe({
       next: (matches) => {
-        // loadAll actualiza el usuario; ahora podemos leer los poderes frescos.
         this.cargarPoderes();
 
         this.mejoresPartidas = [...matches]
@@ -40,16 +47,15 @@ export class Ranking implements OnInit {
             fecha: new Date(partida.startedAt).toLocaleDateString(),
           }));
 
-          // para que actualice cuando haces refresh
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('No se pudieron cargar los datos del ranking', error);
+        this.cdr.markForCheck();
       },
     });
-    // notificar a angular que debe actualizar
-    this.cdr.markForCheck();
   }
+
 
   private cargarPoderes(): void {
     // Sin estadísticas todavía: se muestran todos los poderes con 0 usos.
