@@ -1,0 +1,12 @@
+{
+  "name": "testrisbattle-e2e",
+  "private": true,
+  "scripts": {
+    "test:e2e:bdd": "cucumber-js --config cucumber.cjs"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^13.3.0",
+    "@playwright/test": "^1.65.2",
+    "tsx": "^4.23.15"
+  }
+}

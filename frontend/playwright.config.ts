@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { validateEnv } from './e2e/helpers/env';
+import { validateEnv } from '../e2e/helpers/env';
 
 /**
  * Read environment variables from .env.e2e (next to this config file).
@@ -21,7 +21,7 @@ validateEnv();
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './e2e',
+  testDir: '../e2e',
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
