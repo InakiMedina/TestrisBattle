@@ -1,5 +1,6 @@
 import { Scene } from 'phaser';
 import { REGISTRY } from '../constants';
+import { createBlockCellTexture } from '../components/RandomPiece';
 
 export class Preloader extends Scene
 {
@@ -52,6 +53,9 @@ export class Preloader extends Scene
 
         // En el modo 1 vs 1 (y en el tablero del rival) no hay menú: Angular inicia
         // la partida cuando ambos jugadores están listos.
+        // Celda gris de la pieza que deja el poder Block.
+        createBlockCellTexture(this);
+
         const mode = this.registry.get(REGISTRY.mode);
         if (mode === 'versus' || mode === 'spectator') {
             this.scene.start('Game');
