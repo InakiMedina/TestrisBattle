@@ -11,7 +11,11 @@ export type { PieceType } from './piece-data';
 export const COLS = 10;
 export const ROWS = 20;
 
-export type Cell = PieceType | null;
+/** Celda de la pieza que deja caer el poder Block (se dibuja en gris). */
+export const BLOCK_CELL = 'B';
+export type BlockCell = typeof BLOCK_CELL;
+
+export type Cell = PieceType | BlockCell | null;
 
 const PIECE_TYPES = Object.keys(PIECE_SHAPES) as PieceType[];
 
@@ -345,7 +349,7 @@ export class TetrisEngine {
       row.forEach((filled, c) => {
         if (!filled) return;
         if (y + r < 0) fitsInBoard = false;
-        else this.board[y + r]![x + c] = type;
+        else this.board[y + r]![x + c] = BLOCK_CELL;
       }),
     );
     return fitsInBoard;

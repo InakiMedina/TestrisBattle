@@ -115,6 +115,13 @@
   border-color: white;
 }
 
+/* Mismo tamaño que el botón, pero invisible (panel del rival). */
+.dice-button-placeholder {
+  @extend .dice-button;
+  visibility: hidden;
+  text-align: center;
+}
+
 .dice-button:disabled {
   background: #808080;
   border-color: transparent;

@@ -1,6 +1,6 @@
 import type { BoardSnapshot, PieceLetter } from '@shared/types/realtime.types';
 import type { ActivePiece } from '../components/ActivePiece';
-import { COLS, PREVIEW_SIZE, ROWS, type Cell } from './TetrisEngine';
+import { BLOCK_CELL, COLS, PREVIEW_SIZE, ROWS, type Cell } from './TetrisEngine';
 
 const PIECES = new Set<string>(['I', 'O', 'T', 'S', 'Z', 'J', 'L']);
 const EMPTY = '.';
@@ -47,6 +47,7 @@ export function parseBoardCells(cells: string | null | undefined): Cell[][] | nu
       const char = cells[y * COLS + x]!;
       if (char === EMPTY) row.push(null);
       else if (PIECES.has(char)) row.push(char as PieceLetter);
+      else if (char === BLOCK_CELL) row.push(BLOCK_CELL);
       else return null;
     }
     board.push(row);
