@@ -26,7 +26,8 @@ export type PieceLetter = 'I' | 'O' | 'T' | 'S' | 'Z' | 'J' | 'L';
 export interface BoardSnapshot {
   /**
    * Piezas fijas, fila por fila de arriba hacia abajo (20 filas × 10 columnas = 200
-   * caracteres): la letra de la pieza o '.' si la celda está vacía.
+   * caracteres): la letra de la pieza, 'B' si es de la pieza gris del poder Block,
+   * o '.' si la celda está vacía.
    */
   cells: string;
   /** Pieza que va cayendo: su tipo y sus celdas [x, y] (y < 0 = arriba del tablero). */
