@@ -1,17 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { validateEnv } from './e2e/helpers/env';
 
 /**
  * Read environment variables from .env.e2e (next to this config file).
+ * In CI the variables come from GitHub Actions secrets instead.
  */
 const envFile = path.resolve(__dirname, '.env.e2e');
 
 if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
-} else {
+} else if (!process.env.CI) {
   console.warn('Warning: .env.e2e file not found. Please create it based on .env.e2e.example.');
 }
+
+validateEnv();
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -31,8 +35,8 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    /* If E2E.APP_URL is not set, it will default to http://localhost:4200 which is the default Angular dev server URL */
-    baseURL: process.env.E2E_APP_URL || 'http://localhost:4200',
+    /* E2E_APP_URL is required (validated above). Locally it is usually http://localhost:4200 */
+    baseURL: process.env.E2E_APP_URL,
 
     /* Collect trace and screenshot when retrying the failed test.*/
     trace: 'retain-on-failure',
