@@ -1,4 +1,4 @@
-import { Component, output } from '@angular/core';
+import { Component, output, type Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { PlayerStats } from '@shared/types/realtime.types';
 import type { PowerResolution } from '../../../../../game/constants';
@@ -42,12 +42,21 @@ describe('Practice', () => {
     updatePracticeHighScore: vi.fn((score: number) => of(Math.max(4321, score))),
   };
 
+  let Practice: typeof PracticeComponent;
+  let PhaserGame: Type<unknown>;
+
+  // Importar Practice carga Phaser, que es pesado: con toda la suite en paralelo
+  // superaba el timeout de 10 s de beforeEach. Se importa una sola vez aquí.
+  beforeAll(async () => {
+    stubCanvasContext();
+    ({ Practice } = await import('./practice'));
+    ({ PhaserGame } = await import('../../../../phaser-game.component'));
+  }, 60_000);
+
   beforeEach(async () => {
     userProfile.getPracticeHighScore.mockClear();
     userProfile.updatePracticeHighScore.mockClear();
     stubCanvasContext();
-    const { Practice } = await import('./practice');
-    const { PhaserGame } = await import('../../../../phaser-game.component');
 
     await TestBed.configureTestingModule({
       imports: [Practice],

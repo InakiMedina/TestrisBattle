@@ -32,6 +32,7 @@ export function createAuthServiceMock(user: IAuthUser | null = createTestUser())
   return {
     currentUser: state.asReadonly(),
     isAuthenticated: computed(() => state() !== null),
+    role: computed(() => state()?.role ?? null),
     token: () => 'test-token',
     updateCurrentUser: (next: IAuthUser) => state.set(next),
     refreshCurrentUser: () => of(undefined),

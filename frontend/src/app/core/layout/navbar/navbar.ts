@@ -72,7 +72,7 @@ export class Navbar {
       label: 'Stats',
       route: '/admin/stats',
       defaultIcon: '/navbar/ranking.png',
-      activeIcon: '/navbar/rankig-active.png',
+      activeIcon: '/navbar/ranking-active.png',
     },
   ];
 
