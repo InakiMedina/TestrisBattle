@@ -6,11 +6,17 @@ import { updatePlayer } from '../services/playerUpdate.service';
 import { getPlayerData } from '../services/playerData.service';
 import { HttpError } from '../types/httpError';
 
+function readQueryNumber(value: unknown, fallback: number): number {
+  if (typeof value !== 'string' || value.trim() === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 export async function getUsers(req: Request, res: Response, next: NextFunction) {
   try {
-    const page = Number(req.query.page) || 1;
-    const limit = Number(req.query.limit) || 20;
-    res.json(await userService.getUsers(page, limit));
+    const offset = readQueryNumber(req.query.offset, 0);
+    const limit = readQueryNumber(req.query.limit, 10);
+    res.json(await userService.getUsers(offset, limit));
   } catch (error) {
     next(error);
   }
@@ -19,12 +25,26 @@ export async function getUsers(req: Request, res: Response, next: NextFunction) 
 // funcion intermediaria entre la peticion http frontend y la logica del backend en user.services
 export async function getRanking(req: Request, res: Response, next: NextFunction) {
   try {
-    res.json(await userService.getRanking());
+    const offset = readQueryNumber(req.query.offset, 0);
+    const limit = readQueryNumber(req.query.limit, 10);
+    res.json(await userService.getRanking(offset, limit, req.user!.id));
   } catch (error) {
     next(error);
   }
 }
 
+export async function getUserMatch(req: Request, res: Response, next: NextFunction) {
+  try {
+    const query = req.query.q;
+
+    if (typeof query !== 'string' || query.trim() === '') {
+      throw new HttpError(400, 'Query parameter "q" is required and must be a non-empty string');
+    }
+    res.json(await userService.getUserMatch(query.trim()));
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function getUserById(req: Request, res: Response, next: NextFunction) {
   try {

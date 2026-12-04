@@ -14,6 +14,7 @@ const router = Router();
 // validateObjectId va después de la autorización: sin permiso responde 403 antes que 400.
 router.get('/', requireRole('admin'), controller.getUsers);
 router.get('/ranking', controller.getRanking); // define la url y el metodo http para ranking
+router.get('/ranking/search', controller.getUserMatch);
 router.get('/:id', requireSelfOrAdmin, validateObjectId, controller.getUserById);
 router.get('/:id/practiceTopScore', requireSelf, validateObjectId, controller.getPracticeHighscore);
 router.patch('/:id', requireSelfOrAdmin, validateObjectId, validateUpdateUser, controller.updateUser);

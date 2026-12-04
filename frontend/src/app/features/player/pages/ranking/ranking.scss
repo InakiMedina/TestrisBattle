@@ -17,6 +17,18 @@
   padding: 20px;
   align-items: stretch;
   box-sizing: border-box;
+
+  
+  input {
+    width: 100%;
+    padding: 8px;
+    font-size: 0.9rem;
+    background-color: #202020;
+    color: white;
+    border-radius: 8px;
+    border: 1px solid #ffffff91;
+    margin-bottom: 15px;
+  }
 }
 
 .ranking-left {
