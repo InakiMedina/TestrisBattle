@@ -34,6 +34,9 @@
     >
       {{ rolling() ? 'Lanzando...' : 'Lanzar dado (Q)' }}
     </button>
+  } @else if (opponent() && !gameOver()) {
+    <!-- Ocupa el lugar del botón (invisible) para que el panel del rival mida lo mismo que el propio -->
+    <span class="dice-button-placeholder" aria-hidden="true">Lanzar dado (Q)</span>
   }
 
   <div class="random-power">
