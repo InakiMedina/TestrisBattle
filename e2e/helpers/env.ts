@@ -1,6 +1,6 @@
 /**
  * Validates that the required E2E environment variables are defined.
- * Variables are loaded from frontend/.env.e2e in playwright.config.ts,
+ * Variables are loaded from e2e/.env.e2e in playwright.config.ts,
  * or come from the environment (e.g. GitHub Actions secrets in CI).
  */
 const requiredEnvVars = [
@@ -19,7 +19,7 @@ export function validateEnv(): void {
   if (missingEnvVars.length > 0) {
     throw new Error(
       `The following required environment variables are missing: ${missingEnvVars.join(', ')}. ` +
-        'Create frontend/.env.e2e based on .env.e2e.example.',
+        'Create e2e/.env.e2e based on e2e/.env.e2e.example.',
     );
   }
 }
