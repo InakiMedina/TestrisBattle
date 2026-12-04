@@ -7,6 +7,7 @@ import { PerfilPage } from './features/player/pages/profile/perfil-page';
 import { Ranking } from './features/player/pages/ranking/ranking';
 import { Forbidden } from './features/errors/pages/forbidden/forbidden/forbidden';
 import { NotFound } from './features/errors/pages/not-found/not-found/not-found';
+import { UsersList } from './features/admin/pages/users-list/users-list';
 import { MainLayout } from './shared/layouts/main-layout/main-layout';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
@@ -67,7 +68,7 @@ export const routes: Routes = [
 			},
 			{
 				path: 'users',
-				component: NotFound,
+				component: UsersList,
 				canActivate: [roleGuard],
 				data: { roles: ['admin'] },
 			},
