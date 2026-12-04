@@ -7,10 +7,13 @@ import {
   type BrowserContext,
   type Page,
 } from '@playwright/test';
+import { deleteUserById, getAdminToken, type TestUser } from '../helpers/api';
 
 export class PlaywrightWorld extends World {
   browser?: Browser;
   apiRequest?: APIRequestContext;
+  adminToken?: string;
+  testUser?: TestUser;
   readonly contexts: BrowserContext[] = [];
   readonly pages: Page[] = [];
 
@@ -40,9 +43,16 @@ export class PlaywrightWorld extends World {
   }
 
   async stop(): Promise<void> {
-    await this.apiRequest?.dispose();
     await Promise.all(this.contexts.map((context) => context.close()));
     await this.browser?.close();
+    try {
+      if (this.testUser && this.apiRequest) {
+        const adminToken = this.adminToken ?? (await getAdminToken(this.apiRequest));
+        await deleteUserById(this.apiRequest, this.testUser.id, adminToken);
+      }
+    } finally {
+      await this.apiRequest?.dispose();
+    }
   }
 }
 

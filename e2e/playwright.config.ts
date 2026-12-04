@@ -7,13 +7,13 @@ import { validateEnv } from './helpers/env';
  * Read environment variables from .env.e2e (next to this config file).
  * In CI the variables come from GitHub Actions secrets instead.
  */
-const envFile = path.resolve(__dirname, '..', 'frontend', '.env.e2e');
+const envFile = path.resolve(__dirname, '.env.e2e');
 
 if (existsSync(envFile)) {
   process.loadEnvFile(envFile);
 } else if (!process.env.CI) {
   console.warn(
-    'Warning: frontend/.env.e2e file not found. Please create it based on frontend/.env.e2e.example.',
+    'Warning: e2e/.env.e2e file not found. Please create it based on e2e/.env.e2e.example.',
   );
 }
 
