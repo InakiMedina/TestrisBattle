@@ -54,10 +54,6 @@
             [opponentScore]="store.opponentStats().score"
             (closed)="store.closeResult()"
           />
-        } @else if (store.me()?.finished) {
-          <div class="board-overlay">
-            <p class="result">Tablero lleno</p>
-          </div>
         }
 
       } @else if (store.view() === 'queued') {
@@ -160,7 +156,7 @@
             } @else if (store.phase() === 'finished') {
               <span class="chip">Terminó</span>
             } @else if (rival.finished) {
-              <span class="chip chip--bad">Tablero lleno</span>
+              <span class="chip">Terminó</span>
             } @else {
               <span class="chip chip--ok">Jugando</span>
             }

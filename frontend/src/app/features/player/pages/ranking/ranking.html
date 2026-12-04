@@ -14,22 +14,22 @@
         @for (jugador of topMundial; track jugador.username) {
           <article
             class="podium-player"
-            [class.first-place]="jugador.posicion === 1"
-            [class.second-place]="jugador.posicion === 2"
-            [class.third-place]="jugador.posicion === 3"
-            [class.fourth-place]="jugador.posicion === 4"
-            [class.fifth-place]="jugador.posicion === 5">
+            [class.first-place]="jugador.seed === 1"
+            [class.second-place]="jugador.seed === 2"
+            [class.third-place]="jugador.seed === 3"
+            [class.fourth-place]="jugador.seed === 4"
+            [class.fifth-place]="jugador.seed === 5">
 
             <img
-              [src]="jugador.posicion === 1
+              [src]="jugador.seed === 1
                 ? '/elements/copa1.png'
                 : obtenerCopa()"
-              [alt]="'Trofeo top ' + jugador.posicion"
+              [alt]="'Trofeo top ' + jugador.seed"
               class="trophy"
-              [class.first-trophy]="jugador.posicion === 1">
+              [class.first-trophy]="jugador.seed === 1">
 
             <span class="podium-position">
-              top {{ jugador.posicion }}
+              top {{ jugador.seed }}
             </span>
 
             <span class="podium-username">
@@ -55,17 +55,17 @@
           <article
             class="position-player"
             [class.current-player]="jugador.esJugadorActual"
-            [class.player-above]="jugador.posicion < posicionActual"
-            [class.player-below]="jugador.posicion > posicionActual">
+            [class.player-above]="jugador.seed < posicionActual"
+            [class.player-below]="jugador.seed > posicionActual">
 
             <img
               [src]="obtenerCopa()"
-              [alt]="'Trofeo top ' + jugador.posicion"
+              [alt]="'Trofeo top ' + jugador.seed"
               class="trophy"
               [class.first-trophy]="jugador.esJugadorActual">
 
             <span class="podium-position">
-              top {{ jugador.posicion }}
+              top {{ jugador.seed }}
             </span>
 
             <span class="podium-username">
@@ -90,6 +90,13 @@
 
     <h2>Leaderboard:</h2>
 
+    <!-- BARRA DE BÚSQUEDA -->
+    <input
+      #searchInput
+      type="text"
+      placeholder="Buscar jugador..."
+      (input)="onSearchChange(searchInput.value)"/>
+
     <table class="leaderboard-table">
 
       <thead>
@@ -105,14 +112,14 @@
 
         @for (jugador of leaderboard; track jugador.username) {
           <tr>
-            <td class="top">{{ jugador.posicion }}</td>
+            <td class="top">{{ jugador.seed }}</td>
             <td>{{ jugador.username }}</td>
             <td>{{ jugador.ranking }}</td>
             <td>{{ jugador.elo | number }}</td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="3">
+            <td colspan="4">
               No hay jugadores registrados.
             </td>
           </tr>
@@ -124,6 +131,7 @@
 
 
     <!-- PAGINACIÓN -->
+    @if (resultadosBusqueda === null) {
     <nav class="pagination" aria-label="Paginación del ranking">
 
 		<button
@@ -144,12 +152,13 @@
 
 		<button
 			type="button"
-			[disabled]="paginaActual === totalPaginas"
+			[disabled]="paginaActual >= totalPaginas"
 			(click)="cambiarPagina(paginaActual + 1)">
 			&gt;
 		</button>
 
 	</nav>
+    }
 
   </section>
 

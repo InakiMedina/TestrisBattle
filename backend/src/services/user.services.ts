@@ -6,6 +6,7 @@ import { HttpError } from '../types/httpError';
 import { isUserInMatchOrQueue } from '../realtime/socket';
 import { toPublicUser } from './user.mapper';
 import { CUSTOM_BACKGROUND_PREFIX, deleteAllUserFiles } from './userFiles.service';
+import type { PipelineStage, Types } from 'mongoose';
 
 export const SALT_ROUNDS = 10;
 
@@ -39,6 +40,55 @@ function rethrowMongoError(error: unknown): never {
   throw error;
 }
 
+function normalizeOffset(offset: number): number {
+  return Number.isFinite(offset) ? Math.max(Math.trunc(offset), 0) : 0;
+}
+
+function normalizeLimit(limit: number): number {
+  return Number.isFinite(limit) ? Math.min(Math.max(Math.trunc(limit), 1), 100) : 10;
+}
+
+interface RankingUserDocument {
+  _id: Types.ObjectId;
+  username: string;
+  elo: number;
+  league: string;
+  bestScore: number;
+}
+
+interface RankingPlayer {
+  id: string;
+  username: string;
+  elo: number;
+  league: string;
+  bestScore: number;
+}
+
+function createRankingPipeline(playerIds: Types.ObjectId[]): PipelineStage[] {
+  return [
+    { $match: { _id: { $in: playerIds } } },
+    {
+      $project: {
+        username: 1,
+        elo: 1,
+        league: 1,
+        bestScore: { $ifNull: ['$stats.highest_score_rank', 0] },
+      },
+    },
+    { $sort: { elo: -1, bestScore: -1, _id: 1 } },
+  ];
+}
+
+function mapRankingPlayers(users: RankingUserDocument[]): RankingPlayer[] {
+  return users.map((user) => ({
+    id: String(user._id),
+    username: user.username,
+    elo: user.elo,
+    league: user.league,
+    bestScore: user.bestScore,
+  }));
+}
+
 export async function createUser(input: CreateUserInput): Promise<IAuthUser> {
   const hashPass = await bcrypt.hash(input.password, SALT_ROUNDS);
   try {
@@ -54,17 +104,17 @@ export async function createUser(input: CreateUserInput): Promise<IAuthUser> {
   }
 }
 
-export async function getUsers(page = 1, limit = 20) {
-  const safeLimit = Math.min(Math.max(limit, 1), 100);
-  const safePage = Math.max(page, 1);
+export async function getUsers(offset = 0, limit = 10) {
+  const safeOffset = normalizeOffset(offset);
+  const safeLimit = normalizeLimit(limit);
   const [users, total] = await Promise.all([
     User.find()
       .sort({ createdAt: -1 })
-      .skip((safePage - 1) * safeLimit)
+      .skip(safeOffset)
       .limit(safeLimit),
     User.countDocuments(),
   ]);
-  return { users: users.map(toPublicUser), total, page: safePage, limit: safeLimit };
+  return { users: users.map(toPublicUser), total, offset: safeOffset, limit: safeLimit };
 }
 
 export async function getUserById(id: string): Promise<IAuthUser> {
@@ -74,31 +124,99 @@ export async function getUserById(id: string): Promise<IAuthUser> {
 }
 
 // Funcion para conectar Ranking en frontend: ejecuta la logica y consulta a mongoDB
-export async function getRanking() {
+export async function getRanking(offset = 0, limit = 10, currentUserId?: string) {
+  const safeOffset = normalizeOffset(offset);
+  const safeLimit = normalizeLimit(limit);
   // Obtener los usuarios que tienen al menos una partida 1 vs 1 registrada.
   const playerIds = await History.distinct('playerId', {
     'games.0': { $exists: true },
   });
 
-  // Obtener sus datos y ordenarlos por Elo, score e ID.
-  const users = await User.find({
-    _id: { $in: playerIds },
-  })
-    .select('_id username elo league stats.highest_score_rank')
-    .sort({
-      elo: -1,
-      'stats.highest_score_rank': -1,
-      _id: 1,
-    })
-    .lean();
+  const rankingFilter = { _id: { $in: playerIds } };
+  const rankingPipeline = createRankingPipeline(playerIds);
 
-  return users.map((user) => ({
-    id: String(user._id),
-    username: user.username,
-    elo: user.elo,
-    league: user.league,
-    bestScore: user.stats?.highest_score_rank ?? 0,
-  }));
+  const currentUserQuery = currentUserId
+    ? User.findById(currentUserId).select('_id elo stats.highest_score_rank').lean()
+    : Promise.resolve(null);
+  const [pageUsers, total, topUsers, currentUser] = await Promise.all([
+    User.aggregate<RankingUserDocument>([
+      ...rankingPipeline,
+      { $skip: safeOffset },
+      { $limit: safeLimit },
+    ]),
+    User.countDocuments(rankingFilter),
+    User.aggregate<RankingUserDocument>([...rankingPipeline, { $limit: 5 }]),
+    currentUserQuery,
+  ]);
+
+  let currentPosition = 0;
+  let playersAroundCurrent: RankingPlayer[] = [];
+  if (
+    currentUser &&
+    playerIds.some((playerId) => String(playerId) === String(currentUser._id))
+  ) {
+    const currentBestScore = currentUser.stats?.highest_score_rank ?? 0;
+    const [rankResult] = await User.aggregate<{ count: number }>([
+      ...rankingPipeline,
+      {
+        $match: {
+          $or: [
+            { elo: { $gt: currentUser.elo } },
+            { elo: currentUser.elo, bestScore: { $gt: currentBestScore } },
+            {
+              elo: currentUser.elo,
+              bestScore: currentBestScore,
+              _id: { $lt: currentUser._id },
+            },
+          ],
+        },
+      },
+      { $count: 'count' },
+    ]);
+
+    currentPosition = (rankResult?.count ?? 0) + 1;
+    const neighborhoodOffset = Math.max(0, currentPosition - 3);
+    const neighborhoodLimit = Math.min(
+      5,
+      total - neighborhoodOffset,
+      currentPosition + 2 - neighborhoodOffset,
+    );
+    if (neighborhoodLimit > 0) {
+      const nearbyUsers = await User.aggregate<RankingUserDocument>([
+        ...rankingPipeline,
+        { $skip: neighborhoodOffset },
+        { $limit: neighborhoodLimit },
+      ]);
+      playersAroundCurrent = mapRankingPlayers(nearbyUsers);
+    }
+  }
+
+  return {
+    players: mapRankingPlayers(pageUsers),
+    topPlayers: mapRankingPlayers(topUsers),
+    playersAroundCurrent,
+    currentPosition,
+    total,
+    offset: safeOffset,
+    limit: safeLimit,
+  };
+}
+
+export async function getUserMatch(query: string): Promise<RankingPlayer[]> {
+  const escapedQuery = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!escapedQuery) return [];
+
+  const playerIds = await History.distinct('playerId', {
+    'games.0': { $exists: true },
+  });
+  const rankingPipeline = createRankingPipeline(playerIds);
+  const users = await User.aggregate<RankingUserDocument>([
+    ...rankingPipeline,
+    { $match: { username: { $regex: escapedQuery, $options: 'i' } } },
+    { $sort: { elo: -1, bestScore: -1, _id: 1 } },
+  ]);
+
+  return mapRankingPlayers(users);
 }
 
 
