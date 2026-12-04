@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginAsAdmin } from './helpers/auth';
+import { loginAsAdmin } from '../helpers/auth';
 
 /**Smoke Test */
 test('Admin can log in', async ({ page }) => {
