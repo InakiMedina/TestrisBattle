@@ -18,7 +18,7 @@ When('the user opens the 1 vs 1 page', async function (this: PlaywrightWorld) {
 });
 
 When('the user clicks Play', async function (this: PlaywrightWorld) {
-  await this.page.getByRole('button', { name: 'Play', exact: true }).click();
+  await this.page.getByRole('button', { name: '▶ Play', exact: false }).click();
 });
 
 Then('the user sees the matchmaking queue', async function (this: PlaywrightWorld) {
