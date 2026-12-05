@@ -1,0 +1,154 @@
+<section class="users-page">
+  <section class="users-card">
+    <header class="users-header">
+      <h2>Usuarios registrados</h2>
+      <span class="users-total">Total: {{ total() }}</span>
+    </header>
+
+    @if (loading()) {
+      <p class="users-status">Cargando usuarios...</p>
+    } @else if (loadError()) {
+      <div class="users-status users-status--error">
+        <p>{{ loadError() }}</p>
+        <button type="button" class="btn" (click)="loadUsers()">Reintentar</button>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Liga</th>
+              <th>Elo</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (user of users(); track user.id) {
+              @if (editingId() === user.id) {
+                <!-- FILA EN EDICIÓN -->
+                <tr class="editing-row" [formGroup]="editForm">
+                  <td>
+                    <input
+                      type="text"
+                      formControlName="username"
+                      aria-label="Nombre de usuario"
+                      [class.invalid]="usernameError()" />
+                    @if (usernameError(); as msg) {
+                      <small class="field-error">{{ msg }}</small>
+                    }
+                  </td>
+                  <td>
+                    <input
+                      type="email"
+                      formControlName="email"
+                      aria-label="Correo electrónico"
+                      [class.invalid]="emailError()" />
+                    @if (emailError(); as msg) {
+                      <small class="field-error">{{ msg }}</small>
+                    }
+                  </td>
+                  <td>{{ user.role }}</td>
+                  <td>{{ user.league }}</td>
+                  <td>{{ user.elo | number }}</td>
+                  <td class="actions-col">
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="btn btn--primary"
+                        [disabled]="busyId() === user.id"
+                        (click)="saveEdit(user)">
+                        {{ busyId() === user.id ? 'Guardando...' : 'Guardar' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn"
+                        [disabled]="busyId() === user.id"
+                        (click)="cancelEdit()">
+                        Cancelar
+                      </button>
+                    </div>
+                    @if (formError()) {
+                      <small class="field-error">{{ formError() }}</small>
+                    }
+                  </td>
+                </tr>
+              } @else {
+                <!-- FILA NORMAL -->
+                <tr [class.current-user]="user.id === currentUserId()">
+                  <td>
+                    {{ user.username }}
+                    @if (user.id === currentUserId()) {
+                      <span class="tag">tú</span>
+                    }
+                  </td>
+                  <td>{{ user.email }}</td>
+                  <td>
+                    <span class="role" [class.role--admin]="user.role === 'admin'">{{ user.role }}</span>
+                  </td>
+                  <td>{{ user.league }}</td>
+                  <td>{{ user.elo | number }}</td>
+                  <td class="actions-col">
+                    @if (confirmDeleteId() === user.id) {
+                      <div class="actions confirm">
+                        <span>¿Eliminar a {{ user.username }}?</span>
+                        <button
+                          type="button"
+                          class="btn btn--danger"
+                          [disabled]="busyId() === user.id"
+                          (click)="confirmDelete(user)">
+                          {{ busyId() === user.id ? 'Eliminando...' : 'Sí, eliminar' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn"
+                          [disabled]="busyId() === user.id"
+                          (click)="cancelDelete()">
+                          No
+                        </button>
+                      </div>
+                    } @else {
+                      <div class="actions">
+                        <button
+                          type="button"
+                          class="btn"
+                          [disabled]="busyId() !== null"
+                          (click)="startEdit(user)">
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn--danger"
+                          [disabled]="busyId() !== null || user.id === currentUserId()"
+                          [title]="user.id === currentUserId() ? 'No puedes eliminar tu propia cuenta' : ''"
+                          (click)="askDelete(user)">
+                          Eliminar
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty">No hay usuarios registrados.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINACIÓN -->
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Paginación de usuarios">
+          <button type="button" [disabled]="page() === 1" (click)="changePage(page() - 1)">&lt;</button>
+          <span>Página {{ page() }} de {{ totalPages() }}</span>
+          <button type="button" [disabled]="page() === totalPages()" (click)="changePage(page() + 1)">&gt;</button>
+        </nav>
+      }
+    }
+  </section>
+</section>

@@ -10,11 +10,11 @@ import {
     type PowerResolution,
     type SpectatorState,
 } from '../constants';
-import { CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
+import { BLOCK_CELL_TEXTURE, CELL_FRAMES, RandomPiece, createCell } from '../components/RandomPiece';
 import { CAPTURED_KEYS, actionForKey } from '../input/key-bindings';
 import { BackgroundClock } from '../logic/background-clock';
 import { boardSnapshotKey, parseBoardCells, toBoardSnapshot } from '../logic/board-snapshot';
-import { COLS, ROWS, TetrisEngine, type Cell } from '../logic/TetrisEngine';
+import { BLOCK_CELL, COLS, ROWS, TetrisEngine, type Cell } from '../logic/TetrisEngine';
 
 /** Paso máximo por cuadro cuando la pestaña está visible. */
 const MAX_FRAME_MS = 1000;
@@ -348,8 +348,9 @@ export class Game extends Scene
                     image.setVisible(false);
                     return;
                 }
+                if (cell === BLOCK_CELL) image.setTexture(BLOCK_CELL_TEXTURE);
+                else image.setTexture('pieces', CELL_FRAMES[cell]);
                 image.setVisible(true)
-                    .setFrame(CELL_FRAMES[cell])
                     .setDisplaySize(SQUARE_SIZE, SQUARE_SIZE)
                     .setTint(isOver ? 0x777777 : 0xffffff);
             })

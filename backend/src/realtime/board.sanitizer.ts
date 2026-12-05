@@ -5,7 +5,8 @@ export const BOARD_ROWS = 20;
 export const BOARD_COLS = 10;
 
 const PIECES: readonly PieceLetter[] = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
-const CELLS_REGEX = new RegExp(`^[IOTSZJL.]{${BOARD_ROWS * BOARD_COLS}}$`);
+// 'B' = pieza gris que deja el poder Block.
+const CELLS_REGEX = new RegExp(`^[IOTSZJLB.]{${BOARD_ROWS * BOARD_COLS}}$`);
 const MAX_ACTIVE_CELLS = 4;
 /** Debe coincidir con PREVIEW_SIZE de frontend/src/game/logic/TetrisEngine.ts. */
 const MAX_NEXT_PIECES = 5;

@@ -3,6 +3,8 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import type { Role } from '../../auth/auth.models';
 import { AuthService } from '../../auth/auth.service';
+import { MatchActivityService } from '../../realtime/match-activity.service';
+import { ProfileDataService } from '../../../services/profile-data.service';
 
 import { Navbar } from './navbar';
 
@@ -15,7 +17,13 @@ describe('Navbar', () => {
     role.set(null);
     await TestBed.configureTestingModule({
       imports: [Navbar],
-      providers: [provideRouter([]), { provide: AuthService, useValue: { role } }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { role } },
+        // Evita crear RealtimeService (abre un socket) y ProfileDataService (usa HttpClient).
+        { provide: MatchActivityService, useValue: { requestLeave: vi.fn() } },
+        { provide: ProfileDataService, useValue: { clearCache: vi.fn() } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Navbar);
@@ -52,13 +60,13 @@ describe('Navbar', () => {
       '1 vs 1',
       'Practicar',
       'Perfil',
-      'Historial',
+      'Ranking',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/versus',
       '/practice',
       '/profile',
-      '/history',
+      '/ranking',
     ]);
     expect(
       links.map((link) =>
@@ -68,7 +76,7 @@ describe('Navbar', () => {
       ['/navbar/1vs1.png', '/navbar/1vs1-active.png'],
       ['/navbar/single.png', '/navbar/single-active.png'],
       ['/navbar/profile.png', '/navbar/profile-active.png'],
-      ['/navbar/history.png', '/navbar/history-active.png'],
+      ['/navbar/ranking.png', '/navbar/ranking-active.png'],
     ]);
   });
 
@@ -91,7 +99,7 @@ describe('Navbar', () => {
     ).toEqual([
       ['/navbar/profile.png', '/navbar/profile-active.png'],
       ['/navbar/1vs1.png', '/navbar/1vs1-active.png'],
-      ['/navbar/history.png', '/navbar/history-active.png'],
+      ['/navbar/ranking.png', '/navbar/ranking-active.png'],
     ]);
   });
 });

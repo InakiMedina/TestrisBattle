@@ -24,10 +24,17 @@ export class Ranking implements OnInit {
   mejoresPartidas: MejorPartida[] = [];
   poderesMasUsados: PoderRanking[] = [];
 
-  ngOnInit(): void {
+    ngOnInit(): void {
+    this.cargarRanking();
+
+    this.profileData.matchesUpdated$.subscribe(() => {
+      this.cargarRanking();
+    });
+  }
+
+  private cargarRanking(): void {
     this.profileData.loadAll().subscribe({
       next: (matches) => {
-        // loadAll actualiza el usuario; ahora podemos leer los poderes frescos.
         this.cargarPoderes();
 
         this.mejoresPartidas = [...matches]
@@ -40,24 +47,19 @@ export class Ranking implements OnInit {
             fecha: new Date(partida.startedAt).toLocaleDateString(),
           }));
 
-          // para que actualice cuando haces refresh
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('No se pudieron cargar los datos del ranking', error);
+        this.cdr.markForCheck();
       },
     });
-    // notificar a angular que debe actualizar
-    this.cdr.markForCheck();
   }
 
-  private cargarPoderes(): void {
-    const powers = this.auth.currentUser()?.stats.powers;
 
-    if (!powers) {
-      this.poderesMasUsados = [];
-      return;
-    }
+  private cargarPoderes(): void {
+    // Sin estadísticas todavía: se muestran todos los poderes con 0 usos.
+    const powers = this.auth.currentUser()?.stats.powers;
 
     const datosPoderes: Omit<PoderRanking, 'posicion' | 'usos'>[] = [
       {
@@ -101,11 +103,10 @@ export class Ranking implements OnInit {
     this.poderesMasUsados = datosPoderes
       .map((poder) => ({
         ...poder,
-        usos: powers[poder.id as keyof typeof powers] ?? 0,
+        usos: powers?.[poder.id as keyof typeof powers] ?? 0,
       }))
-      .filter((poder) => poder.usos > 0)
+      // Todos los poderes, del más usado al menos usado.
       .sort((a, b) => b.usos - a.usos)
-      .slice(0, 3)
       .map((poder, index) => ({
         ...poder,
         posicion: index + 1,

@@ -1,9 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, shareReplay, throwError } from 'rxjs';
+import { Observable, Subject, map, shareReplay, throwError } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth/auth.service';
+
+
+import { RealtimeService } from '../core/realtime/realtime.service';
+
 
 export interface ProfileMatch {
   id: string;
@@ -38,6 +42,21 @@ export class ProfileDataService {
 
   private matchesRequest?: Observable<ProfileMatch[]>;
   private matchesUserId?: string;
+
+  // haciendo que el server envie el update, elimina el anterior cache
+  // y se notifica a los componentes que deben consultar las partidas de nuevo
+  private readonly realtime = inject(RealtimeService);
+
+  private readonly matchesUpdatedSubject = new Subject<void>();
+
+  readonly matchesUpdated$ = this.matchesUpdatedSubject.asObservable();
+
+  constructor() {
+    this.realtime.on('player:updated').subscribe(() => {
+      this.clearCache();
+      this.matchesUpdatedSubject.next();
+    });
+  }
 
   loadAll(): Observable<ProfileMatch[]> {
     const user = this.auth.currentUser();
