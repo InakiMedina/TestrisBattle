@@ -8,6 +8,7 @@
   "devDependencies": {
     "@cucumber/cucumber": "^13.3.0",
     "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "tsx": "^4.23.15"
   }
 }
