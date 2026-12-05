@@ -7,7 +7,14 @@ import {
   type BrowserContext,
   type Page,
 } from '@playwright/test';
-import { deleteUserById, getAdminToken, type TestUser } from '../helpers/api';
+import { createTestUser, deleteUserById, getAdminToken, type TestUser } from '../helpers/api';
+import { loginByUI } from '../helpers/auth';
+
+/** Un jugador de prueba: su usuario en la API y su propia página de navegador. */
+export interface Player {
+  user: TestUser;
+  page: Page;
+}
 
 export class PlaywrightWorld extends World {
   browser?: Browser;
@@ -16,11 +23,36 @@ export class PlaywrightWorld extends World {
   testUser?: TestUser;
   readonly contexts: BrowserContext[] = [];
   readonly pages: Page[] = [];
+  /** Jugadores con etiqueta (p. ej. "A", "B") para escenarios multijugador. */
+  readonly players = new Map<string, Player>();
 
   get page(): Page {
     const page = this.pages[0];
     if (!page) throw new Error('No Playwright page has been created for this scenario.');
     return page;
+  }
+
+  /**
+   * Crea un jugador aislado: una página en su propio BrowserContext (sesión
+   * y cookies independientes), registra un usuario nuevo e inicia sesión por UI.
+   */
+  async addPlayer(label: string): Promise<Player> {
+    if (!this.apiRequest) throw new Error('The API request context has not been started.');
+
+    const page = await this.createPlayerPage();
+    const user = await createTestUser(this.apiRequest);
+    await loginByUI(page, user.email, user.password);
+
+    const player: Player = { user, page };
+    this.players.set(label, player);
+    return player;
+  }
+
+  /** Devuelve un jugador previamente registrado o lanza un error si no existe. */
+  player(label: string): Player {
+    const player = this.players.get(label);
+    if (!player) throw new Error(`No player registered for label "${label}".`);
+    return player;
   }
 
   async start(): Promise<void> {
@@ -46,9 +78,17 @@ export class PlaywrightWorld extends World {
     await Promise.all(this.contexts.map((context) => context.close()));
     await this.browser?.close();
     try {
-      if (this.testUser && this.apiRequest) {
+      // Reúne todos los usuarios creados (single-player y multijugador),
+      // sin duplicados por id, para borrarlos todos al terminar.
+      const usersById = new Map<string, TestUser>();
+      if (this.testUser) usersById.set(this.testUser.id, this.testUser);
+      for (const { user } of this.players.values()) usersById.set(user.id, user);
+
+      if (usersById.size > 0 && this.apiRequest) {
         const adminToken = this.adminToken ?? (await getAdminToken(this.apiRequest));
-        await deleteUserById(this.apiRequest, this.testUser.id, adminToken);
+        for (const user of usersById.values()) {
+          await deleteUserById(this.apiRequest, user.id, adminToken);
+        }
       }
     } finally {
       await this.apiRequest?.dispose();

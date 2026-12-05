@@ -29,6 +29,17 @@ export interface TestUser {
   token: string;
 }
 
+/* Lee el usuario autenticado (incluye su elo) con su propio token. */
+export async function getUserElo(request: APIRequestContext, token: string): Promise<number> {
+  const response = await request.get(apiUrl('/auth/me'), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  await ensureOk(response, 'Fetch current user');
+
+  const data = await response.json();
+  return data.user.elo;
+}
+
 export async function getAdminToken(request: APIRequestContext): Promise<string> {
   const response = await request.post(apiUrl('/auth/login'), {
     data: {
