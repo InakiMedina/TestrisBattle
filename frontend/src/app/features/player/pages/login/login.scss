@@ -1,15 +1,25 @@
 #login-section {
-    padding: 80px 20px;
+    box-sizing: border-box;
+    /* Fill the viewport so there is no blank area below the form.
+       dvh accounts for mobile browser chrome; vh is the fallback. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 40px 20px;
     background-image: url('/backgrounds/city_image.jpg');
     display: flex;
     justify-content: center;
+    align-items: center;
     background-size: cover;
+    background-position: center;
     background-repeat: no-repeat;
     font-family:'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
 }
 
 .login-form-div {
-    width: 30%;
+    box-sizing: border-box;
+    /* Responsive: grow with the viewport but cap the width on large screens. */
+    width: 100%;
+    max-width: 420px;
     background-color: #1a1a1a;
     border: 3px solid rgb(141, 139, 139);
     border-radius: 12px;
